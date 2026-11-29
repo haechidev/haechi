@@ -21,7 +21,7 @@ from haechi.judges.kr_pii.rrn import birth_date
 from haechi.normalise import compact, spoken
 
 ROOT = Path(__file__).resolve().parents[2]
-SCANNED = ("tests", "docs", "examples", "src", "README.md", "CHANGELOG.md", "CLAUDE.md")
+SCANNED = ("tests", "docs", "examples", "scripts", "src", "README.md", "CHANGELOG.md", "CLAUDE.md")
 SUFFIXES = {".py", ".md", ".yaml", ".yml", ".json", ".toml", ".txt", ".html", ".j2"}
 _SHAPE = re.compile(r"(?<!\d)(\d{6})[ \-]?([1-8]\d{6})(?!\d)")
 
