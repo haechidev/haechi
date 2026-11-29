@@ -53,6 +53,9 @@ dev = [
     "ruff>=0.6",
     "pre-commit>=3.7",
 ]
+docs = [
+    "zensical>=0.1.4,<0.2",
+]
 
 [tool.hatch.version]
 path = "src/haechi/__init__.py"
