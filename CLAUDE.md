@@ -21,7 +21,8 @@ never code.
    Never claim an article applies unless it is in `mappings/`. Reports carry a
    "not legal advice" disclaimer.
 6. **Synthetic data only.** No real personal data in code, tests, fixtures, examples or docs.
-   Canary values must deliberately fail their checksum. Put fixtures in
+   RRN canaries must use an impossible birth date (month 13, day 00) because post-2020
+   numbers have no checksum; card/BRN canaries must fail their checksum. Put fixtures in
    `tests/fixtures/synthetic.py`; checksum-valid test vectors are computed in code from
    obviously artificial patterns, never hard-coded real-looking numbers.
 7. CLI output masks detected PII by default.

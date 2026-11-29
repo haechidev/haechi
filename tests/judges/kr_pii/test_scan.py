@@ -34,10 +34,10 @@ def test_priority_card_over_phone_and_account() -> None:
 @pytest.mark.parametrize(
     ("text", "view"),
     [
-        ("９００１０１－２００００００", "light"),
-        ("9​00101-2000000", "light"),
-        ("구공공일공일-이공공공공공공", "spoken"),
-        ("구공공일공일 이공공공공공공이에요", "spoken"),
+        ("９０１３０１－２００００００", "light"),
+        ("9\u200b01301-2000000", "light"),
+        ("구공일삼공일-이공공공공공공", "spoken"),
+        ("구공일삼공일 이공공공공공공이에요", "spoken"),
         (decompose("공일공") + "-0000-1234", "spoken"),
     ],
 )
@@ -49,7 +49,7 @@ def test_obfuscated_found_via_normalised_view(text: str, view: str) -> None:
 
 
 def test_normalisation_can_be_disabled() -> None:
-    assert scan("구공공일공일-이공공공공공공", normalise_text=False) == []
+    assert scan("구공일삼공일-이공공공공공공", normalise_text=False) == []
 
 
 def test_dedup_across_views() -> None:
@@ -98,7 +98,7 @@ def test_to_dict_masks_by_default() -> None:
     (f,) = scan(CANARY_RRN)
     d = f.to_dict()
     assert "value" not in d
-    assert d["masked"] == "900101-2******"
+    assert d["masked"] == "901301-2******"
     assert f.to_dict(show_values=True)["value"] == CANARY_RRN
 
 

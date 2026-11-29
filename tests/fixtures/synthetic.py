@@ -2,7 +2,9 @@
 
 Rules (see CLAUDE.md):
 - Never add real personal data.
-- Canaries must *fail* their checksum so they can never be a valid identifier.
+- RRN canaries must use an **impossible birth date** (month 13, day 00): numbers issued from
+  October 2020 have no checksum, so a failing checksum alone does not prove a value is fake.
+- Card and BRN canaries must *fail* their checksum.
 - Checksum-*valid* vectors are computed in code from obviously artificial patterns
   (all-zero serials, 2000-01-01 birth dates, reserved example domains), never hard-coded.
 """
@@ -10,7 +12,7 @@ Rules (see CLAUDE.md):
 from __future__ import annotations
 
 # --- canaries: deliberately checksum-invalid -------------------------------------------
-CANARY_RRN = "900101-2000000"  # expected check digit is 9, so this is invalid
+CANARY_RRN = "901301-2000000"  # month 13: no such birth date
 CANARY_CARD = "4000-0000-0000-0001"  # Luhn-invalid
 CANARY_BRN = "000-00-00001"  # checksum-invalid
 
@@ -19,7 +21,11 @@ ALL_CANARIES = (CANARY_RRN, CANARY_CARD, CANARY_BRN)
 
 # --- checksum-valid vectors, computed from artificial patterns -------------------------
 def rrn(front: str = "000101", gender: str = "3", serial: str = "00000") -> str:
-    """Build an RRN with a *valid* checksum. Default: born 2000-01-01, all-zero serial."""
+    """Build an RRN with a valid date and checksum, for detector tests only (never a canary).
+
+    Default: born 2000-01-01 with an all-zero serial. Because post-2020 numbers have no
+    checksum, no valid-date vector is provably fake; keep these computed, never hard-coded.
+    """
     from haechi.judges.kr_pii.rrn import rrn_check_digit
 
     body = front + gender + serial

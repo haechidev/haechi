@@ -94,7 +94,7 @@ class TestScanText:
         assert invoke("scan-text", "--mode", "loose", CANARY_RRN).exit_code == EXIT_FINDINGS
 
     def test_no_normalise(self) -> None:
-        spoken = "구공공일공일-이공공공공공공"
+        spoken = "구공일삼공일-이공공공공공공"
         assert invoke("scan-text", spoken).exit_code == EXIT_FINDINGS
         assert invoke("scan-text", "--no-normalise", spoken).exit_code == EXIT_OK
 

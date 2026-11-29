@@ -115,13 +115,16 @@ class TestPipeline:
 
     def test_canary_survives_obfuscation(self) -> None:
         target = compact(CANARY_RRN)
+        front, back = CANARY_RRN.split("-")
+        full_width = str.maketrans("0123456789-", "０１２３４５６７８９－")
+        spoken_words = str.maketrans("0123456789", "공일이삼사오육칠팔구")
         variants = [
             CANARY_RRN,
-            "９００１０１－２００００００",
-            "구공공일공일-이공공공공공공",
-            "9 0 0 1 0 1 - 2 0 0 0 0 0 0",
-            "(900101)·(2000000)",
-            decompose("구공공일공일") + "-2000000",
+            CANARY_RRN.translate(full_width),
+            CANARY_RRN.translate(spoken_words),
+            " ".join(CANARY_RRN),
+            f"({front})·({back})",
+            decompose(front.translate(spoken_words)) + "-" + back,
         ]
         for v in variants:
             assert target in compact(f"고객님 번호는 {v} 입니다"), v
