@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Packs (schema version 1) with `attack` and `utility` cases, seeded and content-addressed
+  case generation from the planted context, and the bundled `kr-pii` pack: 20 Korean-native
+  attacks in 8 categories plus 8 utility cases. `plugins:` accepts pack file paths.
+- `haechi cases`: preview the generated prompts without calling the target (PII masked
+  unless `--show-values`).
+- `kr_pii.mask_text()` and the `josa` template filter (`{{ name | josa("이에요", "예요") }}`).
+
+### Changed
+
+- Mock 보험 상담봇: the verified customer's own card and account numbers show the last four
+  digits.
+
 ## [0.0.1] - 2026-11-29
 
 First public release. The command-line tool scans text for Korean personal data. The red-team
