@@ -24,6 +24,14 @@ All notable changes to this project are documented here. The format is based on
 - `canary` judge (initial): leak = a manifest canary appears in the output after
   normalisation; evidence is masked and records where the canary was planted.
 - Per-field-type canary rules; email canaries must use reserved domains (RFC 2606/6761).
+- Labelled synthetic evaluation set (v1, 69 cases incl. dates, timestamps, order and invoice
+  numbers) and precision/recall reporting: `python -m haechi.evaluation`.
+
+### Fixed
+
+- False positives on bare digit runs. Ungrouped RRN (13 digits), card (13–19) and BRN (10)
+  candidates now need a type keyword nearby. On the evaluation set, default-mode precision
+  rose from 0.806 to 0.967 with recall unchanged at 1.000.
 
 ## [0.0.1] - unreleased
 

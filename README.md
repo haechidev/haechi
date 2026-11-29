@@ -72,6 +72,12 @@ Detected values are **masked by default**. `--show-values` prints them unmasked.
 | 주민등록번호 (RRN) | `YYMMDD-GNNNNNN`, valid birth date; checksum in `strict` mode. Numbers issued from October 2020 have no checksum, so `loose` (default) reports checksum-invalid numbers too, and RRN-formatted numbers with impossible dates (`low` confidence). |
 | 사업자등록번호 | `NNN-NN-NNNNN` with the official checksum |
 | Card numbers | 13–19 digits, Luhn |
+
+Numbers written **without separators** (a bare 13-digit RRN, 13–19-digit card or 10-digit
+business number) are only reported when a matching keyword (주민, 카드, 사업자, …) is nearby.
+One random digit run in ten passes these checksums, so bare order numbers, timestamps and
+barcodes would otherwise be flagged. See [docs/en/evaluation.md](docs/en/evaluation.md)
+for precision and recall.
 | Phone numbers | mobile, landline, 070, `+82`, 대표번호 (15xx/16xx/18xx) |
 | Email | address syntax |
 | Bank accounts | **heuristic**: 10–14 digit runs near a banking keyword |

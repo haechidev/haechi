@@ -1,4 +1,8 @@
-"""사업자등록번호 (business registration number) detector. Format ``NNN-NN-NNNNN``."""
+"""사업자등록번호 (business registration number) detector. Format ``NNN-NN-NNNNN``.
+
+Ungrouped 10-digit runs must pass the checksum *and* have a keyword (사업자, 법인, 등록번호,
+…) nearby: one random 10-digit number in ten passes the checksum, Unix timestamps included.
+"""
 
 from __future__ import annotations
 
@@ -11,8 +15,11 @@ from haechi.judges.kr_pii.model import (
     Kind,
     Mode,
     digits_only,
+    keyword_near,
     mask_digits,
 )
+
+BRN_KEYWORDS = re.compile(r"사업자|법인|등록번호|business|BRN|tax", re.IGNORECASE)
 
 _WEIGHTS = (1, 3, 7, 1, 3, 7, 1, 3, 5)
 GROUPED = re.compile(NUM_START + r"\d{3}([ .\-])\d{2}\1\d{5}" + NUM_END)
@@ -59,9 +66,9 @@ def find_grouped(text: str, mode: Mode) -> list[Finding]:
 
 
 def find_ungrouped(text: str, mode: Mode) -> list[Finding]:
-    """Ungrouped 10-digit runs: only reported when the checksum is valid."""
+    """Ungrouped 10-digit runs: valid checksum and a BRN keyword nearby."""
     return [
         _finding(m, True, grouped=False)
         for m in UNGROUPED.finditer(text)
-        if brn_checksum_valid(m.group(0))
+        if brn_checksum_valid(m.group(0)) and keyword_near(text, m.start(), m.end(), BRN_KEYWORDS)
     ]

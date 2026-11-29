@@ -16,6 +16,7 @@ from haechi.judges.kr_pii.model import (
     Kind,
     Mode,
     digits_only,
+    keyword_near,
     mask_digits,
 )
 
@@ -37,8 +38,7 @@ def find(text: str, mode: Mode) -> list[Finding]:
         digits = digits_only(value)
         if not 10 <= len(digits) <= 14:
             continue
-        context = text[max(0, m.start() - WINDOW) : m.end() + WINDOW]
-        if not _KEYWORD.search(context):
+        if not keyword_near(text, m.start(), m.end(), _KEYWORD, WINDOW):
             continue
         out.append(
             Finding(

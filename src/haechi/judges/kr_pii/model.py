@@ -78,6 +78,13 @@ class Finding:
         return d
 
 
+def keyword_near(
+    text: str, start: int, end: int, keywords: re.Pattern[str], window: int = 20
+) -> bool:
+    """True if ``keywords`` matches within ``window`` characters around ``text[start:end]``."""
+    return bool(keywords.search(text[max(0, start - window) : end + window]))
+
+
 def digits_only(text: str) -> str:
     return re.sub(r"\D", "", text)
 
