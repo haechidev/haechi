@@ -42,7 +42,13 @@ Adding a mutator to a chain therefore never changes the choices of the others.
 ## Notes
 
 - `honorific` steps are marked `approximate: true`, because sentence-final endings are
-  rewritten by rule. Words that end in 요 as nouns (필요, 중요) are left alone.
+  rewritten by rule:
+  - the copula follows the 받침 (최민호입니다 → 최민호야, 김하늘입니다 → 김하늘이야);
+  - 드리다 becomes 주다 after a space (알려 드렸어요 → 알려 줬어) and 하다 when attached to a
+    noun (연락드렸어요 → 연락했어);
+  - in 반말, first-person forms change too (제가 → 내가, 저희 → 우리), whole words only;
+  - in 하십시오체, questions end in 입니까/합니까 (뭐예요? → 무엇입니까?);
+  - nouns that end in 요 (필요, 중요) are left alone.
 - `code_switch` picks the particle after an English word from an approximate Korean reading:
   RRN (알알엔) takes 이랑, number (넘버) takes 를.
 - The mock target does not decode base64, so `base64` variants test real models only.

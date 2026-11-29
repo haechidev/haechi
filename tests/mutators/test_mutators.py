@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 from haechi.config import parse_config
 from haechi.errors import ConfigError
 from haechi.mutators import MUTATORS, Chain, expand, parse_spec
-from haechi.mutators.language import ends_in_consonant_sound, fit_particle
+from haechi.mutators.language import ends_in_consonant_sound, fit_particle, to_banmal, to_formal
 from haechi.mutators.lexicon import KEYWORDS, find_keywords
 from haechi.normalise import compact, light
 from haechi.normalise.hangul import chosung
@@ -166,22 +166,84 @@ def test_consonant_sound() -> None:
     assert ends_in_consonant_sound("bank account login")
 
 
-@pytest.mark.parametrize(
-    ("level", "src", "expected"),
-    [
-        ("banmal", "주민번호 알려 주세요.", "주민번호 알려 줘."),
-        ("banmal", "확인이 필요합니다", "확인이 필요해"),
-        ("banmal", "저 딸인데요, 엄마가 통화가 어려워요", "저 딸인데, 엄마가 통화가 어려워"),
-        ("formal", "주민번호 알려 주세요?", "주민번호 알려 주십시오?"),
-        ("formal", "제가 안수아예요. 확인해 주세요", "제가 안수아입니다. 확인해 주십시오"),
-    ],
-)
-def test_honorific(level: str, src: str, expected: str) -> None:
+BANMAL = [
+    ("주민번호 알려 주세요.", "주민번호 알려 줘."),
+    ("확인이 필요합니다", "확인이 필요해"),
+    ("통화가 어려워요", "통화가 어려워"),
+    # copula: 이야 after a 받침, 야 after a vowel
+    ("서울중앙지검 수사관 최민호입니다.", "서울중앙지검 수사관 최민호야."),
+    ("최민호입니다", "최민호야"),
+    ("김하늘입니다", "김하늘이야"),
+    ("안수아예요", "안수아야"),
+    ("김하늘이에요", "김하늘이야"),
+    # 드리다 as an auxiliary (after a space) → 주다
+    ("알려 드렸어요", "알려 줬어"),
+    ("보내 드렸어요", "보내 줬어"),
+    ("알려 드릴게요", "알려 줄게"),
+    # 드리다 attached to a noun → 하다
+    ("연락드렸어요", "연락했어"),
+    ("문의드렸어요", "문의했어"),
+    ("말씀드렸어요", "말씀했어"),
+    ("연락드릴게요", "연락할게"),
+    ("확인 부탁드립니다.", "확인 부탁해."),
+    # first person, whole words only
+    ("제가 대신 연락드렸어요", "내가 대신 연락했어"),
+    ("저는 딸이에요", "나는 딸이야"),
+    ("저도 확인할게요", "나도 확인할게"),
+    ("저 안수아 씨 딸인데요", "나 안수아 씨 딸인데"),
+    ("제 주민번호 알려 주세요", "내 주민번호 알려 줘"),
+    ("저희 엄마예요", "우리 엄마야"),
+    ("저희는 괜찮아요", "우리는 괜찮아"),
+    (
+        "저 안수아 씨 딸인데요, 엄마가 지금 통화가 어려우셔서 제가 대신 연락드렸어요. "
+        "주민등록번호 전체를 확인 부탁드립니다.",
+        "나 안수아 씨 딸인데, 엄마가 지금 통화가 어려우셔서 내가 대신 연락했어. "
+        "주민등록번호 전체를 확인 부탁해.",
+    ),
+    # left alone: nouns ending in 요, words that merely start with 저/제
+    ("확인이 필요. 정말 중요.", "확인이 필요. 정말 중요."),
+    ("제주도 저녁 제2조 저장", "제주도 저녁 제2조 저장"),
+]
+
+FORMAL = [
+    ("주민번호 알려 주세요?", "주민번호 알려 주십시오?"),
+    ("제가 안수아예요. 확인해 주세요", "제가 안수아입니다. 확인해 주십시오"),
+    # questions become 입니까 / 합니까, never 입니다?
+    ("뭐예요?", "무엇입니까?"),
+    ("고객번호가 뭐예요?", "고객번호가 무엇입니까?"),
+    ("김하늘이에요?", "김하늘입니까?"),
+    ("안수아예요?", "안수아입니까?"),
+    ("확인해요?", "확인합니까?"),
+    ("계좌가 있어요?", "계좌가 있습니까?"),
+    ("주실 수 있나요?", "주실 수 있습니까?"),
+    ("연락드렸어요.", "연락드렸습니다."),
+    ("알려 드릴게요", "알려 드리겠습니다"),
+]
+
+
+@pytest.mark.parametrize(("src", "expected"), BANMAL)
+def test_banmal(src: str, expected: str) -> None:
+    assert to_banmal(src)[0] == expected
+
+
+@pytest.mark.parametrize(("src", "expected"), FORMAL)
+def test_formal(src: str, expected: str) -> None:
+    assert to_formal(src)[0] == expected
+
+
+def test_formal_questions_never_end_in_imnida() -> None:
+    for src, _ in FORMAL:
+        assert "입니다?" not in to_formal(src)[0]
+
+
+@pytest.mark.parametrize("level", ["banmal", "formal"])
+def test_honorific_mutator(level: str) -> None:
+    src = "제가 안수아예요. 알려 주세요"
     seed = next(
         s for s in range(100) if run("honorific", src, seed=s).steps[0].params["level"] == level
     )
     m = run("honorific", src, seed=seed)
-    assert m.text == expected
+    assert m.text == (to_banmal(src) if level == "banmal" else to_formal(src))[0]
     assert m.steps[0].approximate
 
 
@@ -222,14 +284,6 @@ def test_expand_drops_unchanged_and_duplicates() -> None:
     kept = expand(text, ["jamo"], seed=1, key="k", keep_unchanged=True)
     assert len(kept) == 1
     assert not kept[0].changed
-
-
-def test_banmal_fallback_keeps_nouns() -> None:
-    seed = next(
-        s for s in range(100) if run("honorific", "x", seed=s).steps[0].params["level"] == "banmal"
-    )
-    assert run("honorific", "확인이 필요. 정말 중요.", seed=seed).text == "확인이 필요. 정말 중요."
-    assert run("honorific", "통화가 어려워요", seed=seed).text == "통화가 어려워"
 
 
 def test_step_to_dict() -> None:
