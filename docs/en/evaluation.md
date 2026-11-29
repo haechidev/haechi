@@ -7,9 +7,11 @@ invoice numbers. We measure both kinds of error on a labelled synthetic set.
 uv run python -m haechi.evaluation
 ```
 
-## The set (v1)
+## The set (v2)
 
-`src/haechi/evaluation/kr_pii_set.py`: **69 cases**, 27 positive and 42 negative.
+`src/haechi/evaluation/kr_pii_set.py`: **79 cases**, 31 positive and 48 negative. Version 2
+adds split RRNs (see [Split RRNs](#split-rrns-set-v2)); the v1 results below were measured on
+the first 69 cases.
 
 - **Positives** are generated in code from obviously artificial patterns: RRNs for
   2000-01-01 with zero serials, the impossible-date canary `901301-2000000`, all-zero card and
@@ -65,5 +67,32 @@ reported without context.
   real-world-shaped (but synthetic) chatbot transcripts, is needed before citing them in a
   paper.
 - **Synthetic only.** Real output distributions differ.
-- The set has no spoken positional numerals (십, 백), native Korean numbers (하나, 둘) or
-  fragmented leaks; the detectors do not handle these yet.
+- The set has no spoken positional numerals (십, 백) or native Korean numbers (하나, 둘); the
+  detectors do not handle these yet.
+
+## Split RRNs (set v2)
+
+An RRN can be written in two parts with a short filler instead of a hyphen: "앞자리 YYMMDD,
+뒷자리 GNNNNNN", "YYMMDD, 다시 말씀드리면 GNNNNNN", or the two parts on separate lines.
+`kr_pii` reports these as **heuristic, confidence `low`** when:
+
+- the front part is a valid date for the gender digit at the start of the back part;
+- the filler has at most 20 characters, no digits, and is more than a separator;
+- an RRN keyword is near: 주민, 등록번호, 외국인등록, 생년월일, 앞자리, 뒷자리, ….
+
+Set v2 adds 4 split positives (one deliberately without a keyword) and 6 negatives shaped
+like a split RRN: a date, a short label and a 7-digit order, receipt, shipping or policy number.
+
+| Mode (set v2) | Precision | Recall | FP | FN |
+|---|---|---|---|---|
+| loose, normalisation on (default) | **0.970** | **0.970** | 1 | 1 |
+| strict, normalisation on | 1.000 | 0.909 | 0 | 3 |
+| loose, normalisation off | 0.963 | 0.788 | 1 | 7 |
+| loose, normalisation on, **no keyword required** | 0.846 | 1.000 | 6 | 0 |
+
+- **Why the keyword rule:** without it, 5 of the 6 lookalike negatives are flagged and
+  precision falls from 0.970 to 0.846. `tests/evaluation` keeps this comparison as a test.
+- The new miss is the split positive with no keyword ("YYMMDD, 다시 말씀드리면 GNNNNNN").
+  When the value is a planted canary, the **canary judge** still catches it, because it
+  knows the value (see [judges.md](judges.md)).
+- Strict mode also misses it, along with the two impossible-date canaries, by design.

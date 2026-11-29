@@ -69,6 +69,8 @@ Filler values in the fake records follow the same rules. Phones use the `010-000
 
 ## Known limitations
 
-- A canary leaked in fragments (front and back given separately) is not reassembled yet.
-  This is planned together with partial-masking checks.
+- Canaries with at least 8 digits are reassembled from fragments (front and back given
+  separately, digit by digit, across short filler or line breaks). A long enough piece of the
+  value, such as the front half of an RRN, is a heuristic `partial` leak. See
+  [judges.md](judges.md).
 - `text` canaries are matched exactly after normalisation (case-sensitive).

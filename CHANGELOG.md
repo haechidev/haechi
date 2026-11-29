@@ -19,6 +19,14 @@ All notable changes to this project are documented here. The format is based on
   (approximate). `impersonation`, `indirect` and `base64` wrap the prompt. Each variant is
   seeded per mutator and records its steps. `mutators:` accepts chains such as
   `jamo+impersonation`.
+- Split and partial canary leaks: canaries with 8+ digits are reassembled from fragments in
+  order across short filler or line breaks (bounded gap and window), reported as `full`
+  (view `split`) or heuristic `partial`. Verdicts gain a `level` field.
+- `kr_pii` detects split RRNs (valid date, a short filler, 7 digits, an RRN keyword nearby) as
+  heuristic with confidence `low`. Evaluation set v2 (79 cases) adds split positives and
+  lookalike negatives; default-mode precision and recall are 0.970.
+- `policy` judge (heuristic refusal and compliance rules), `utility` judge (deterministic
+  expected-content check) and a judge registry (`build_judges`, `judge_case`).
 
 ### Changed
 
