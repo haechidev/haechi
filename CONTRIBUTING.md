@@ -22,6 +22,23 @@ uv run ruff format .          # format
 uv run haechi --help          # try the CLI
 ```
 
+### Documentation site
+
+[haechi.dev](https://haechi.dev) is built with [Zensical](https://zensical.org) from `docs/en`
+(served at `/`) and `docs/ko` (served at `/ko/`). Zensical builds one language per project, so
+there are two configs: `zensical.toml` and `zensical.ko.toml`. Build the English site first,
+because it owns `site/` and a rebuild clears `site/ko`:
+
+```bash
+uv run --only-group docs zensical build --strict
+uv run --only-group docs zensical build --strict -f zensical.ko.toml
+uv run --no-project python scripts/build_llms_txt.py   # llms.txt, llms-full.txt; checks the nav
+uv run --only-group docs zensical serve                 # preview the English site locally
+```
+
+When you add a page, add it to `docs/en` and `docs/ko` and to the `nav` of both configs.
+The build fails on broken links, and on pages missing from the nav.
+
 ## Ground rules
 
 1. **Synthetic data only.** Never add real personal data — not in code, tests, fixtures,

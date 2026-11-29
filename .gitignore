@@ -26,3 +26,7 @@ haechi-results/
 # Local, private agent notes (never tracked; see tests/guards/test_no_local_files_tracked.py)
 CLAUDE.local.md
 *.local.md
+
+# Documentation site build output
+site/
+.cache/

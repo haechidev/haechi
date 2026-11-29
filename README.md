@@ -9,6 +9,8 @@ Information Protection Act).
 
 > Named after 해치, the mythical creature that judges right from wrong.
 
+**Documentation:** [haechi.dev](https://haechi.dev) (한국어: [haechi.dev/ko](https://haechi.dev/ko/))
+
 > **Status: pre-alpha (v0.0.1).** This release ships the Korean PII detectors and the
 > `scan-text` command. The red-teaming runner arrives in v0.1 — see the [roadmap](#roadmap).
 
