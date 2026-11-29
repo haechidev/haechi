@@ -1,0 +1,64 @@
+# Builds the docs site (English at /, Korean at /ko/) on every pull request and deploys it to
+# GitHub Pages from main only.
+#
+# --strict fails the build on any warning, including links to missing pages or anchors.
+# build_llms_txt.py fails when a page is missing from the nav, or a nav entry has no file.
+#
+# Deploying needs, once: Settings → Pages → Source "GitHub Actions" and custom domain
+# haechi.dev. The CNAME file comes from docs/en/CNAME.
+name: Docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NO_COLOR: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --only-group docs
+      # English first: it owns site/ and a rebuild clears site/ko.
+      - run: uv run --only-group docs zensical build --strict --clean
+      - run: uv run --only-group docs zensical build --strict --clean -f zensical.ko.toml
+      - run: uv run --no-project python scripts/build_llms_txt.py
+      - name: Check the site layout
+        run: |
+          for f in site/index.html site/ko/index.html site/llms.txt site/llms-full.txt site/CNAME; do
+            test -s "$f" || { echo "missing $f"; exit 1; }
+          done
+          test "$(cat site/CNAME)" = "haechi.dev"
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
