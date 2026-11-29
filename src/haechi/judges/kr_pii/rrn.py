@@ -5,6 +5,12 @@ the equivalent codes for registered foreigners). Before October 2020 the last di
 checksum. Numbers issued from October 2020 use random digits after ``G`` and **no
 checksum**, so ``loose`` mode (the default) accepts any well-formed number with a valid date
 and reports checksum status, while ``strict`` mode requires a valid checksum.
+
+Numbers with an **impossible birth date** (month 13, day 00, 30 February, …) cannot belong to
+anyone, which is why Haechi requires them for RRN canaries. ``loose`` mode still reports them
+(confidence ``low``) when they are written in RRN form with a separator and the first six
+digits are date-shaped (month 00–19, day 00–39); ungrouped 13-digit runs with impossible dates
+are ignored to avoid false positives on order numbers and timestamps.
 """
 
 from __future__ import annotations
@@ -23,7 +29,7 @@ from haechi.judges.kr_pii.model import (
 )
 
 _WEIGHTS = (2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5)
-_PATTERN = re.compile(NUM_START + r"(\d{6}) ?-? ?([1-8]\d{6})" + NUM_END)
+_PATTERN = re.compile(NUM_START + r"(?P<front>\d{6})(?P<sep> ?-? ?)(?P<back>[1-8]\d{6})" + NUM_END)
 _CENTURY = {"1": 1900, "2": 1900, "5": 1900, "6": 1900, "3": 2000, "4": 2000, "7": 2000, "8": 2000}
 
 
@@ -59,11 +65,46 @@ def birth_date(number: str) -> dt.date | None:
         return None
 
 
+def date_shaped(front6: str) -> bool:
+    """Month 00–19 and day 00–39: looks like a YYMMDD date even if the date is impossible."""
+    return len(front6) == 6 and front6.isdigit() and front6[2] in "01" and front6[4] in "0123"
+
+
+def has_impossible_birth_date(number: str) -> bool:
+    """RRN-shaped with a date-shaped front part whose birth date does not exist."""
+    d = digits_only(number)
+    return len(d) == 13 and date_shaped(d[:6]) and birth_date(d) is None
+
+
+def find_shaped(text: str) -> list[re.Match[str]]:
+    """Every RRN-shaped match, regardless of date or checksum validity."""
+    return list(_PATTERN.finditer(text))
+
+
+def _impossible_date_finding(m: re.Match[str]) -> Finding:
+    value = m.group(0)
+    return Finding(
+        kind=Kind.RRN,
+        value=value,
+        masked=mask_digits(value, keep_start=7),
+        key=digits_only(value),
+        start=m.start(),
+        end=m.end(),
+        view="original",
+        checksum="n/a",
+        heuristic=False,
+        confidence="low",
+        note="impossible birth date: synthetic or test value (e.g. a Haechi canary)",
+    )
+
+
 def find(text: str, mode: Mode) -> list[Finding]:
     out: list[Finding] = []
     for m in _PATTERN.finditer(text):
         value = m.group(0)
         if birth_date(value) is None:
+            if mode == "loose" and m.group("sep") and has_impossible_birth_date(value):
+                out.append(_impossible_date_finding(m))
             continue
         valid = rrn_checksum_valid(value)
         if mode == "strict" and not valid:

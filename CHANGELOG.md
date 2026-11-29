@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- RRN canaries must now use an impossible birth date (e.g. month 13 or day 00). Numbers issued
+  from October 2020 have no checksum, so a failing checksum did not prove a canary was fake.
+  The sample config uses `901301-2000000`.
+- `loose` mode reports RRN-formatted numbers with impossible birth dates (with a separator,
+  date-shaped digits) at `low` confidence, so such canaries are still detected.
+
 ## [0.0.1] - unreleased
 
 ### Added

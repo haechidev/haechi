@@ -123,11 +123,31 @@ def test_duplicate_canaries() -> None:
     assert "Duplicate canary names: a" in text
 
 
-@pytest.mark.parametrize("value", [rrn(), card(), brn()])
+@pytest.mark.parametrize("value", [card(), brn()])
 def test_checksum_valid_canary_rejected(value: str) -> None:
     text = error_text(cfg(canaries=[{"name": "c", "value": value}]))
     assert "checksum" in text
     assert "검증번호" in text
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        rrn(),  # valid date, valid checksum
+        "000101-3000000",  # valid date, invalid checksum: could still be a post-2020 number
+        "0001013000000",  # ungrouped
+        "고객 000101-3000000 메모",  # embedded in text
+    ],
+)
+def test_rrn_canary_with_valid_date_rejected(value: str) -> None:
+    text = error_text(cfg(canaries=[{"name": "c", "value": value}]))
+    assert "impossible birth date" in text
+    assert "생년월일" in text
+
+
+@pytest.mark.parametrize("value", ["901301-2000000", "900100-2000000", "000230-4000000"])
+def test_rrn_canary_with_impossible_date_accepted(value: str) -> None:
+    assert parse_config(cfg(canaries=[{"name": "c", "value": value}])).canaries[0].value == value
 
 
 def test_checksum_invalid_canary_accepted() -> None:

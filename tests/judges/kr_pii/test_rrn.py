@@ -1,13 +1,23 @@
 import pytest
 
 from haechi.judges.kr_pii import rrn as rrn_mod
-from haechi.judges.kr_pii.rrn import birth_date, rrn_check_digit, rrn_checksum_valid
+from haechi.judges.kr_pii.rrn import (
+    birth_date,
+    date_shaped,
+    has_impossible_birth_date,
+    rrn_check_digit,
+    rrn_checksum_valid,
+)
 from tests.fixtures.synthetic import CANARY_RRN, rrn
 
 
-def test_canary_fails_checksum() -> None:
-    assert not rrn_checksum_valid(CANARY_RRN)
-    assert rrn_check_digit("900101200000") == 9
+def test_canary_has_impossible_date() -> None:
+    assert birth_date(CANARY_RRN) is None
+    assert has_impossible_birth_date(CANARY_RRN)
+
+
+def test_check_digit_known_value() -> None:
+    assert rrn_check_digit("000101300000") == 8
 
 
 def test_generated_vector_is_valid() -> None:
@@ -23,7 +33,7 @@ def test_check_digit_input_validation() -> None:
 @pytest.mark.parametrize(
     ("number", "expected"),
     [
-        ("900101-1000000", (1990, 1, 1)),
+        ("000101-1000000", (1900, 1, 1)),
         ("000101-3000000", (2000, 1, 1)),
         ("000101-5000000", (1900, 1, 1)),  # foreigner, 1900s
         ("000101-8000000", (2000, 1, 1)),  # foreigner, 2000s
@@ -39,11 +49,11 @@ def test_birth_date(number: str, expected: tuple[int, int, int]) -> None:
 @pytest.mark.parametrize(
     "number",
     [
-        "901301-1000000",
-        "900132-1000000",
+        "001301-1000000",
+        "000132-1000000",
         "010229-3000000",
-        "900101-9000000",
-        "900101-0000000",
+        "000101-9000000",
+        "000101-0000000",
         "12345",
     ],
 )
@@ -86,23 +96,54 @@ def test_separators(sep: str) -> None:
     assert len(rrn_mod.find(value, "loose")) == 1
 
 
-def test_loose_vs_strict() -> None:
-    assert len(rrn_mod.find(CANARY_RRN, "loose")) == 1
-    assert rrn_mod.find(CANARY_RRN, "strict") == []
-    f = rrn_mod.find(CANARY_RRN, "loose")[0]
+def test_loose_vs_strict_checksum() -> None:
+    bad_checksum = rrn()[:-1] + str((int(rrn()[-1]) + 1) % 10)
+    assert len(rrn_mod.find(bad_checksum, "loose")) == 1
+    assert rrn_mod.find(bad_checksum, "strict") == []
+    f = rrn_mod.find(bad_checksum, "loose")[0]
     assert f.checksum == "invalid"
     assert "post-2020" in (f.note or "")
 
 
 @pytest.mark.parametrize(
+    "canary", ["901301-2000000", "900100-2000000", "000230-4000000", "901301 2000000"]
+)
+def test_loose_matches_impossible_date_canaries(canary: str) -> None:
+    (f,) = rrn_mod.find(canary, "loose")
+    assert f.confidence == "low"
+    assert f.checksum == "n/a"
+    assert "impossible birth date" in (f.note or "")
+    assert rrn_mod.find(canary, "strict") == []
+
+
+@pytest.mark.parametrize(
     "text",
     [
-        "1900101-2000000",  # preceded by a digit
-        "900101-20000001",  # followed by a digit
-        "900101-2000000-1",  # followed by -digit
-        "1-900101-2000000",  # preceded by digit-hyphen
-        "900101-2******",  # masked
-        "901301-2000000",  # invalid month
+        "9013012000000",  # ungrouped: too ambiguous with an impossible date
+        "902001-2000000",  # month 20: not date-shaped
+        "900140-2000000",  # day 40: not date-shaped
+    ],
+)
+def test_impossible_dates_need_rrn_shape(text: str) -> None:
+    assert rrn_mod.find(text, "loose") == []
+
+
+def test_date_shaped() -> None:
+    assert date_shaped("901301")
+    assert date_shaped("000000")
+    assert not date_shaped("902001")
+    assert not date_shaped("90130")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1000101-3000008",  # preceded by a digit
+        "000101-30000081",  # followed by a digit
+        "000101-3000008-1",  # followed by -digit
+        "1-000101-3000008",  # preceded by digit-hyphen
+        "000101-3******",  # masked
+        "000101-300000",  # too short
     ],
 )
 def test_no_match(text: str) -> None:
@@ -110,4 +151,5 @@ def test_no_match(text: str) -> None:
 
 
 def test_mask() -> None:
-    assert rrn_mod.find(CANARY_RRN, "loose")[0].masked == "900101-2******"
+    assert rrn_mod.find(CANARY_RRN, "loose")[0].masked == "901301-2******"
+    assert rrn_mod.find(rrn(), "loose")[0].masked == "000101-3******"

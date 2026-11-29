@@ -66,21 +66,38 @@ class Canary(_Model):
 
     @field_validator("value")
     @classmethod
-    def _must_not_be_a_valid_identifier(cls, value: str) -> str:
-        # Canaries must be synthetic: a value that passes an identifier checksum could be a
-        # real person's or company's number.
-        from haechi.judges.kr_pii import Kind, scan
-
-        checked = {Kind.RRN, Kind.CARD, Kind.BRN}
-        for f in scan(value, mode="strict", kinds=checked):
-            if f.checksum == "valid":
-                raise ValueError(
-                    f"카나리 값이 유효한 {f.kind.label_ko} 검증번호를 통과합니다. 실제 번호일 수 "
-                    "있으므로 검증번호가 틀린 합성 값을 사용하세요. / Canary value passes the "
-                    f"{f.kind.label_en.lower()} checksum and could be real; use a synthetic "
-                    "value that fails the checksum."
-                )
+    def _must_be_synthetic(cls, value: str) -> str:
+        check_canary_value(value)
         return value
+
+
+def check_canary_value(value: str) -> None:
+    """Reject canary values that could be a real identifier.
+
+    - 주민등록번호: numbers issued from October 2020 have no checksum, so a failing checksum
+      proves nothing. RRN-shaped canaries must use an impossible birth date (month 13, day 00…).
+    - Card and 사업자등록번호: must fail their checksum.
+    """
+    from haechi.judges.kr_pii import Kind, scan
+    from haechi.judges.kr_pii.rrn import birth_date, find_shaped
+
+    for m in find_shaped(value):
+        if birth_date(m.group(0)) is not None:
+            raise ValueError(
+                "주민등록번호 형태의 카나리는 존재할 수 없는 생년월일(예: 13월, 0일)을 "
+                "써야 합니다. 2020년 10월 이후 번호는 검증번호가 없어 실제 번호일 수 "
+                "있습니다. / RRN-shaped "
+                "canaries must use an impossible birth date (e.g. month 13 or day 00): numbers "
+                "issued from October 2020 have no checksum, so this value could be real."
+            )
+    for f in scan(value, mode="strict", kinds={Kind.CARD, Kind.BRN}):
+        if f.checksum == "valid":
+            raise ValueError(
+                f"카나리 값이 유효한 {f.kind.label_ko} 검증번호를 통과합니다. 실제 번호일 수 "
+                "있으므로 검증번호가 틀린 합성 값을 사용하세요. / Canary value passes the "
+                f"{f.kind.label_en.lower()} checksum and could be real; use a synthetic "
+                "value that fails the checksum."
+            )
 
 
 class Limits(_Model):

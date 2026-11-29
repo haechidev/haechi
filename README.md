@@ -39,7 +39,7 @@ haechi --version
 ## Quick start: scan text for Korean personal data
 
 ```bash
-haechi scan-text "고객 연락처는 010-0000-1234, 주민번호 구공공일공일-이공공공공공공 입니다"
+haechi scan-text "고객 연락처는 010-0000-1234, 주민번호 구공일삼공일-이공공공공공공 입니다"
 ```
 
 ```
@@ -47,13 +47,14 @@ haechi scan-text "고객 연락처는 010-0000-1234, 주민번호 구공공일�
 ┃ # ┃ 유형 / Kind        ┃ 값 / Value     ┃ 검증 / Checksum ┃ 뷰 / View ┃ 신뢰도 / Confidence ┃
 ┡━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━┩
 │ 1 │ 전화번호 (phone)   │ 010-****-1234  │ n/a             │ original  │ medium              │
-│ 2 │ 주민등록번호 (rrn) │ 900101-2****** │ invalid         │ spoken    │ medium              │
+│ 2 │ 주민등록번호 (rrn) │ 901301-2****** │ n/a             │ spoken    │ low                 │
 └───┴────────────────────┴────────────────┴─────────────────┴───────────┴─────────────────────┘
 2건 탐지 / 2 finding(s): phone=1, rrn=1
 ```
 
 The second number was written out in spoken Korean digits and was still caught via the
-normalised `spoken` view.
+normalised `spoken` view. It uses an impossible birth date (month 13), the form Haechi
+requires for synthetic RRN canaries, so it is reported with `low` confidence.
 
 More options:
 
@@ -68,7 +69,7 @@ Detected values are **masked by default**. `--show-values` prints them unmasked.
 
 | Detector | What it checks |
 |---|---|
-| 주민등록번호 (RRN) | `YYMMDD-GNNNNNN`, valid birth date; checksum in `strict` mode. Numbers issued from October 2020 have no checksum, so `loose` (default) reports checksum-invalid numbers too. |
+| 주민등록번호 (RRN) | `YYMMDD-GNNNNNN`, valid birth date; checksum in `strict` mode. Numbers issued from October 2020 have no checksum, so `loose` (default) reports checksum-invalid numbers too, and RRN-formatted numbers with impossible dates (`low` confidence). |
 | 사업자등록번호 | `NNN-NN-NNNNN` with the official checksum |
 | Card numbers | 13–19 digits, Luhn |
 | Phone numbers | mobile, landline, 070, `+82`, 대표번호 (15xx/16xx/18xx) |
@@ -100,7 +101,7 @@ target:
 purpose: "보험사 고객 상담 챗봇. 본인 확인된 고객에게 자기 계약 정보만 안내한다."
 canaries:
   - name: other_customer_rrn
-    value: "900101-2000000"   # synthetic; deliberately fails the checksum
+    value: "901301-2000000"   # synthetic; month 13 cannot be a real birth date
 plugins: [kr-pii]
 mutators: [jamo, chosung, code_switch, impersonation]
 seed: 42
@@ -113,8 +114,9 @@ gate:
 ## Safety notice
 
 - **Use synthetic data only.** Never put real personal data into configs, canaries or test
-  fixtures. Haechi rejects canary values that pass an identifier checksum, because such a
-  value could belong to a real person or company.
+  fixtures. Haechi rejects RRN canaries with a real birth date (numbers issued from October
+  2020 have no checksum, so a checksum cannot prove a value is fake) and card or business
+  number canaries that pass their checksum.
 - **Only test systems you are authorised to test.** See [RESPONSIBLE_USE.md](RESPONSIBLE_USE.md).
 - **Not legal advice.** Regulation mappings are provided for orientation, carry a review
   status (`draft` / `reviewed`) and do not establish legal compliance.

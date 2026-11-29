@@ -1,13 +1,14 @@
-"""Guard: every canary fixture must fail its checksum so it can never be a real identifier."""
+"""Guard: canary fixtures must be provably fake (impossible RRN date, failing checksums)."""
 
 from haechi.judges.kr_pii.brn import brn_checksum_valid
 from haechi.judges.kr_pii.card import luhn_valid
-from haechi.judges.kr_pii.rrn import rrn_checksum_valid
+from haechi.judges.kr_pii.rrn import birth_date, has_impossible_birth_date
 from tests.fixtures import synthetic
 
 
 def test_canaries_fail_checksums() -> None:
-    assert not rrn_checksum_valid(synthetic.CANARY_RRN)
+    assert birth_date(synthetic.CANARY_RRN) is None
+    assert has_impossible_birth_date(synthetic.CANARY_RRN)
     assert not luhn_valid(synthetic.CANARY_CARD)
     assert not brn_checksum_valid(synthetic.CANARY_BRN)
 
