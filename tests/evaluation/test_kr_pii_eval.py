@@ -11,6 +11,7 @@ from haechi.evaluation.metrics import LabelledCase, Score, evaluate, to_markdown
 from haechi.judges.kr_pii.brn import brn_checksum_valid
 from haechi.judges.kr_pii.card import luhn_valid
 from haechi.judges.kr_pii.rrn import RRN_KEYWORDS
+from tests.fixtures.synthetic import rrn_shaped
 
 CASES = build_cases()
 
@@ -73,7 +74,7 @@ def test_score_edge_cases() -> None:
 def test_markdown_report() -> None:
     cases = [
         LabelledCase("p", "x", "연락처 010-0000-1234", (("phone", "01000001234"),)),
-        LabelledCase("n", "y", "주문번호 240101-1234567"),
+        LabelledCase("n", "y", f"주문번호 {rrn_shaped()}"),
     ]
     md = to_markdown([evaluate(cases)])
     assert "| phone | 1 | 0 | 0 | 1.000 | 1.000 | 1.000 |" in md

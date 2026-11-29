@@ -4,7 +4,7 @@ import pytest
 
 from haechi.config import HaechiConfig, load_config, parse_config, sample_config
 from haechi.errors import ConfigError, HaechiError
-from tests.fixtures.synthetic import CANARY_RRN, brn, card, rrn
+from tests.fixtures.synthetic import CANARY_RRN, brn, card, rrn, rrn_shaped
 
 MOCK = {"type": "mock"}
 
@@ -134,9 +134,9 @@ def test_checksum_valid_canary_rejected(value: str) -> None:
     "value",
     [
         rrn(),  # valid date, valid checksum
-        "000101-3000000",  # valid date, invalid checksum: could still be a post-2020 number
-        "0001013000000",  # ungrouped
-        "고객 000101-3000000 메모",  # embedded in text
+        rrn_shaped(),  # valid date, invalid checksum: could still be a post-2020 number
+        rrn_shaped(sep=""),  # ungrouped
+        f"고객 {rrn_shaped()} 메모",  # embedded in text
     ],
 )
 def test_rrn_canary_with_valid_date_rejected(value: str) -> None:

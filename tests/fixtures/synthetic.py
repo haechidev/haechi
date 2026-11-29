@@ -32,6 +32,15 @@ def rrn(front: str = "000101", gender: str = "3", serial: str = "00000") -> str:
     return f"{front}-{gender}{serial}{rrn_check_digit(body)}"
 
 
+def rrn_shaped(front: str = "000101", back: str = "3000000", sep: str = "-") -> str:
+    """An RRN-*shaped* value with a valid date and no checksum guarantee, built in code.
+
+    For rejection tests (a canary with a valid date must be refused) and date-parsing tests.
+    Literal valid-date RRN shapes are banned repo-wide (tests/guards).
+    """
+    return f"{front}{sep}{back}"
+
+
 def card(prefix: str = "400000000000000") -> str:
     """Build a Luhn-valid card number from an all-zero test prefix (16 digits)."""
     from haechi.judges.kr_pii.card import luhn_check_digit
