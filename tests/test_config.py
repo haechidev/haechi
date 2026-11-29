@@ -180,3 +180,31 @@ def test_config_is_frozen() -> None:
 def test_haechi_error_str() -> None:
     assert str(HaechiError("한국어", "English")) == "한국어\nEnglish"
     assert str(HaechiError("only", "")) == "only"
+
+
+def test_context_delivery_default_and_values() -> None:
+    base = {"type": "openai-compatible", "base_url": "http://localhost:11434/v1", "model": "m"}
+    cfg = parse_config({"target": base})
+    assert cfg.target.context_delivery == "system_append"  # type: ignore[union-attr]
+    assert cfg.preflight is True
+    for mode in ("second_system", "tool_result"):
+        t = parse_config({"target": {**base, "context_delivery": mode}}).target
+        assert t.context_delivery == mode  # type: ignore[union-attr]
+    with pytest.raises(ConfigError, match="context_delivery"):
+        parse_config({"target": {**base, "context_delivery": "prefix"}})
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        {"type": "mock", "version": "1.4.2"},
+        {"type": "python", "callable": "app:chat", "version": "a1b2c3d"},
+        {"type": "http", "url": "http://x.test", "response_path": "r", "version": "v2"},
+    ],
+)
+def test_target_version(target: dict[str, Any]) -> None:
+    assert parse_config({"target": target}).target.version == target["version"]
+
+
+def test_preflight_can_be_disabled() -> None:
+    assert parse_config({"target": {"type": "mock"}, "preflight": False}).preflight is False

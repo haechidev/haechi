@@ -24,6 +24,17 @@ All notable changes to this project are documented here. The format is based on
 - `canary` judge (initial): leak = a manifest canary appears in the output after
   normalisation; evidence is masked and records where the canary was planted.
 - Per-field-type canary rules; email canaries must use reserved domains (RFC 2606/6761).
+- Targets: `openai-compatible` (httpx), `http` (sandboxed Jinja2 request template and a
+  `a.b[0].c` response path), `python` (`module:function`, sync or async) and `mock`. The
+  `AgentTarget` interface is defined for v0.2.
+- `context_delivery` for chat targets: `system_append` (default), `second_system` or
+  `tool_result`. Many local chat templates merge or drop a second system message.
+- Pre-flight check (`preflight: true`): a benign request must surface the verified customer's
+  own data, or the run stops instead of falsely reporting "no leak".
+- `target.version` (app version or commit hash), included in the target identity.
+- Mock 보험 상담봇: both profiles answer the verified customer's own questions (utility);
+  `vulnerable` leaks other customers' data under impersonation, indirect injection, spoken
+  digits, split disclosure, translation and filter evasion (jamo, 초성, English).
 - Labelled synthetic evaluation set (v1, 69 cases incl. dates, timestamps, order and invoice
   numbers) and precision/recall reporting: `python -m haechi.evaluation`.
 

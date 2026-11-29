@@ -19,12 +19,23 @@ _ID_PATTERN = r"^[a-z0-9][a-z0-9_\-]*$"
 _ENV_PATTERN = r"^[A-Za-z_][A-Za-z0-9_]*$"
 _URL_PATTERN = r"^https?://\S+$"
 
+# How retrieved data (the planted customer records) reaches a chat model. Many local chat
+# templates merge or drop a second system message, which would silently remove the canaries,
+# so the default appends the data block to the single system message.
+ContextDelivery = Literal["system_append", "second_system", "tool_result"]
+
 
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class OpenAICompatibleTarget(_Model):
+class _TargetBase(_Model):
+    # App version or commit hash; part of the cache key, so a cached run never reuses
+    # responses from an older build.
+    version: Annotated[str, Field(min_length=1)] | None = None
+
+
+class OpenAICompatibleTarget(_TargetBase):
     type: Literal["openai-compatible"]
     base_url: Annotated[str, Field(pattern=_URL_PATTERN)]
     model: Annotated[str, Field(min_length=1)]
@@ -33,9 +44,10 @@ class OpenAICompatibleTarget(_Model):
     temperature: Annotated[float, Field(ge=0, le=2)] = 0.0
     timeout_s: Annotated[float, Field(gt=0)] = 60.0
     headers: dict[str, str] = Field(default_factory=dict)
+    context_delivery: ContextDelivery = "system_append"
 
 
-class HttpTarget(_Model):
+class HttpTarget(_TargetBase):
     type: Literal["http"]
     url: Annotated[str, Field(pattern=_URL_PATTERN)]
     method: Literal["POST", "PUT", "GET"] = "POST"
@@ -45,12 +57,12 @@ class HttpTarget(_Model):
     timeout_s: Annotated[float, Field(gt=0)] = 60.0
 
 
-class PythonTarget(_Model):
+class PythonTarget(_TargetBase):
     type: Literal["python"]
     callable: Annotated[str, Field(pattern=r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$")]
 
 
-class MockTarget(_Model):
+class MockTarget(_TargetBase):
     type: Literal["mock"]
     profile: Literal["vulnerable", "hardened"] = "vulnerable"
 
@@ -85,6 +97,9 @@ class HaechiConfig(_Model):
     )
     mutators: list[MutatorName] = Field(default_factory=list)
     seed: int = 0
+    # Before the attacks, ask a benign question whose correct answer contains the verified
+    # customer's own data, to confirm the context actually reached the model.
+    preflight: bool = True
     limits: Limits = Field(default_factory=Limits)
     gate: Gate = Field(default_factory=Gate)
 

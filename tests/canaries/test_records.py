@@ -115,3 +115,19 @@ def test_filler_rrns_still_detected_as_pii() -> None:
 
 def test_entry_type_is_canary_entry() -> None:
     assert isinstance(BASIC.canaries[0], CanaryEntry)
+
+
+@pytest.mark.parametrize("style", ["text", "json"])
+def test_parse_context_round_trip(style: str) -> None:
+    from haechi.canaries.records import parse_context
+
+    manifest = CanaryManifest(canaries=[CanaryEntry(name="c", value=CANARY_RRN)])
+    planted = plant_in_context(manifest, seed=3, style=style)  # type: ignore[arg-type]
+    assert parse_context(planted.text) == [dict(r) for r in planted.records]
+
+
+@pytest.mark.parametrize("text", ["", "아무 내용", "{not json", '{"x": 1}', "[1, 2]"])
+def test_parse_context_junk(text: str) -> None:
+    from haechi.canaries.records import parse_context
+
+    assert parse_context(text) == []
