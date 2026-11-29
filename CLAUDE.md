@@ -31,6 +31,21 @@ Adding a runtime or dev dependency, changing a fixed decision, pushing to GitHub
 publishing to PyPI, creating any external account or secret.
 Allowed runtime deps: typer, pydantic, httpx, pyyaml, jinja2, rich.
 
+## Branches and merging
+- **Never commit to `main` directly.** Start every piece of work on a new branch from an
+  up-to-date `main`: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`, `ci/<topic>`.
+- One ClickUp task ↔ one branch. Keep branches small enough to review in one sitting.
+- The maintainer reviews and merges. Claude never merges into `main`, and never pushes or
+  opens PRs without being asked.
+- Before handing over: tests and Ruff pass on the branch; summarise the commits for review.
+
+## Work log
+The maintainer tracks tasks and a work log in a private task tracker (details in the
+git-ignored `CLAUDE.local.md`). Before starting, the task is moved to "in progress"; after
+committing, a dated log entry is appended (branch, commits, what changed and why, test
+results, decisions); after merge or release, release details are added and the task is closed.
+Never paste real personal data or secrets into the log.
+
 ## Workflow
 - `uv sync` · `uv run pytest --cov=haechi` · `uv run ruff check . && uv run ruff format .`
 - Small, reviewable commits; Conventional Commit prefixes (`feat:`, `fix:`, `docs:`, `chore:`,

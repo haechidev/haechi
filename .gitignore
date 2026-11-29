@@ -22,3 +22,6 @@ haechi-results/
 .DS_Store
 .idea/
 .vscode/
+
+# Local, private agent notes
+CLAUDE.local.md
