@@ -23,5 +23,6 @@ haechi-results/
 .idea/
 .vscode/
 
-# Local, private agent notes
+# Local, private agent notes (never tracked; see tests/guards/test_no_local_files_tracked.py)
 CLAUDE.local.md
+*.local.md
