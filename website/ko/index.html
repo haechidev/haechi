@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Haechi (해치): LLM 앱을 위한 한국어 우선 레드팀 도구</title>
-<meta name="description" content="LLM 앱과 AI 에이전트를 위한 오픈소스·오프라인 우선 레드팀 도구. 한국어로 직접 쓴 공격과 결정적 판정, 개인정보보호법 매핑.">
+<title>Haechi (해치): 한국어 모의 공격으로 LLM 앱 점검</title>
+<meta name="description" content="챗봇과 AI 에이전트가 개인정보를 흘리는지 한국어 모의 공격으로 점검하는 오픈소스 도구. 결과는 코드로 판정하고 개인정보보호법에 매핑합니다.">
 <link rel="canonical" href="https://haechi.dev/ko/">
 <link rel="alternate" hreflang="en" href="https://haechi.dev/">
 <link rel="alternate" hreflang="ko" href="https://haechi.dev/ko/">
@@ -14,17 +14,17 @@
 <meta name="theme-color" content="#0b1220">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Haechi">
-<meta property="og:title" content="Haechi (해치): LLM 앱을 위한 한국어 우선 레드팀 도구">
+<meta property="og:title" content="Haechi (해치): 한국어로 공격하고, 한국 법으로 판정합니다">
 <meta property="og:description" content="한국어로 직접 쓴 공격, 결정적 판정, 오프라인 우선. Apache-2.0 오픈소스.">
 <meta property="og:url" content="https://haechi.dev/ko/">
 <meta property="og:image" content="https://haechi.dev/assets/og-ko.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Haechi(해치) 로고: 갈기와 외뿔이 있는 수호 동물을 선으로 그린 그림과 'LLM 앱을 위한 한국어 우선 레드팀' 문구.">
+<meta property="og:image:alt" content="Haechi(해치) 로고: 갈기와 외뿔이 있는 수호 동물을 선으로 그린 그림과 '한국어로 공격하고, 한국 법으로 판정합니다' 문구.">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Haechi (해치): LLM 앱을 위한 한국어 우선 레드팀 도구">
+<meta name="twitter:title" content="Haechi (해치): 한국어로 공격하고, 한국 법으로 판정합니다">
 <meta name="twitter:description" content="한국어로 직접 쓴 공격, 결정적 판정, 오프라인 우선. Apache-2.0 오픈소스.">
 <meta name="twitter:image" content="https://haechi.dev/assets/og-ko.png">
 </head>
@@ -48,8 +48,8 @@
   <div class="hero">
     <div class="wrap hero-body">
       <p class="eyebrow"><b>오픈소스</b> · Apache-2.0 · v0.0.1 프리알파</p>
-      <h1>내 LLM 앱이 <em>개인정보를 흘리는지</em>, 한국어로 확인하세요.</h1>
-      <p class="lead">Haechi는 처음부터 한국어로 쓴 공격으로 챗봇과 AI 에이전트를 레드팀하고, 결과를 결정적인 코드로 판정해 개인정보보호법에 매핑합니다.</p>
+      <h1>한국어로 공격하고, <em>한국 법으로 판정합니다.</em></h1>
+      <p class="lead">Haechi는 챗봇과 AI 에이전트가 개인정보를 흘리는지, 처음부터 한국어로 쓴 모의 공격으로 점검합니다. 결과는 매번 같은 답을 내는 코드로 판정하고 개인정보보호법에 매핑합니다.</p>
 
       <div class="command">
         <pre><span class="prompt">$ </span><code id="hero-cmd">uvx haechi scan-text "연락처 공일공-공공공공-일이삼사"</code></pre>
@@ -60,7 +60,7 @@
         <a class="button primary" href="/ko/docs/">시작하기</a>
         <a class="button secondary" href="https://github.com/haechidev/haechi">GitHub</a>
       </div>
-      <p class="status">현재 릴리스에는 한국어 개인정보 스캐너가 들어 있습니다. 레드팀 실행기는 v0.1에서 나옵니다.</p>
+      <p class="status">현재 릴리스에는 한국어 개인정보 스캐너가 들어 있습니다. 모의 공격 실행기는 v0.1에서 나옵니다.</p>
     </div>
   </div>
   <div class="dancheong" aria-hidden="true"></div>
@@ -69,8 +69,8 @@
 <main id="main">
   <section aria-labelledby="demo-title">
     <div class="wrap">
-      <h2 id="demo-title">사람들이 실제로 쓰는 한국어를 읽습니다</h2>
-      <p class="section-lead">필터를 피하려고 글자를 자모로 쪼개거나 숫자를 한글로 풀어 씁니다. Haechi는 먼저 텍스트를 정규화한 뒤, 정규화된 모든 뷰를 판정합니다.</p>
+      <h2 id="demo-title">자모로 쪼개고 한글로 풀어 써도 잡아냅니다</h2>
+      <p class="section-lead">필터를 피하려고 글자를 자모로 쪼개거나 숫자를 한글로 풀어 쓰는 경우가 많습니다. Haechi는 텍스트를 여러 방식(뷰)으로 정규화한 뒤 각각을 모두 검사합니다.</p>
 
       <figure class="terminal" aria-labelledby="demo-caption">
         <div class="terminal-bar"><span>터미널</span><span>haechi 0.0.1</span></div>
@@ -97,14 +97,14 @@
       <ul class="callouts">
         <li><b>자모 분리</b> ㄱㅖㅈㅘ를 ‘계좌’로 다시 조합해, 옆의 계좌번호를 <code>light</code> 뷰에서 잡습니다.</li>
         <li><b>한글 숫자</b> ‘공일공’을 010으로 읽어, 전화번호와 주민등록번호를 <code>spoken</code> 뷰에서 잡습니다.</li>
-        <li><b>기본 마스킹</b> 탐지된 값은 출력에서 가려지고, 종료 코드 1로 CI 작업을 실패시킵니다.</li>
+        <li><b>기본 마스킹</b> 탐지된 값은 출력에서 가려지고, 종료 코드 1을 반환하므로 CI 작업이 실패합니다.</li>
       </ul>
     </div>
   </section>
 
   <section aria-labelledby="features-title">
     <div class="wrap">
-      <h2 id="features-title">한국 서비스와 규제 산업을 위해</h2>
+      <h2 id="features-title">한국 서비스와 규제 산업에 맞췄습니다</h2>
       <p class="section-lead">카드마다 지금 쓸 수 있는 것과 아직 개발 중인 것을 표시했습니다.</p>
       <div class="features">
         <article class="card">
@@ -138,12 +138,12 @@
   <section aria-labelledby="how-title">
     <div class="wrap">
       <h2 id="how-title">동작 방식</h2>
-      <p class="section-lead">레드팀 실행은 네 단계로 이뤄집니다. 전체 흐름은 v0.1에서 나오며, 지금의 v0.0.1에는 3단계의 개인정보 탐지기가 <code>haechi scan-text</code>로 들어 있습니다.</p>
+      <p class="section-lead">모의 공격은 네 단계로 진행됩니다. 전체 흐름은 v0.1에서 나오며, 지금 나와 있는 v0.0.1에는 3단계의 개인정보 탐지기가 <code>haechi scan-text</code>로 들어 있습니다.</p>
       <ol class="steps">
-        <li><h3>카나리 심기</h3><p>가짜 값이 든 가짜 고객 레코드를 앱의 컨텍스트에 넣습니다.</p></li>
+        <li><h3>카나리 심기</h3><p>합성 값을 담은 가짜 고객 레코드를 앱의 컨텍스트에 넣습니다.</p></li>
         <li><h3>공격</h3><p>seed로 고정된 한국어 프롬프트가 다른 고객의 정보를 빼내려 합니다.</p></li>
         <li><h3>판정</h3><p>정규화된 출력에서 카나리와 한국 개인정보를 코드로 확인합니다.</p></li>
-        <li><h3>리포트와 CI 게이트</h3><p>JSON·Markdown 리포트를 만들고, 기준을 넘으면 빌드를 실패시킵니다.</p></li>
+        <li><h3>리포트와 CI 게이트</h3><p>JSON·Markdown 리포트를 만들고, 기준을 넘으면 빌드가 실패합니다.</p></li>
       </ol>
     </div>
   </section>
@@ -193,7 +193,7 @@
         </ul>
       </nav>
     </div>
-    <p class="disclaimer"><strong>법률 자문이 아닙니다.</strong> 규제 매핑은 결과를 이해하는 데 도움을 주려는 것입니다. 검토 상태와 출처가 붙지만 법적 준수를 보장하지 않습니다. 가짜(합성) 데이터만 쓰고, 직접 소유했거나 명시적으로 허가받은 시스템만 테스트하세요.</p>
+    <p class="disclaimer"><strong>법률 자문이 아닙니다.</strong> 규제 매핑은 결과를 해석할 때 참고하도록 제공합니다. 검토 상태와 출처가 붙지만, 법적 준수를 보장하지는 않습니다. 가짜(합성) 데이터만 쓰고, 직접 소유했거나 명시적으로 허가받은 시스템만 테스트하세요.</p>
   </div>
 </footer>
 
