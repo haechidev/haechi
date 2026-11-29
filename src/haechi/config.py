@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from importlib import resources
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypeVar
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from haechi.canaries.manifest import CanaryEntry, CanaryManifest
 from haechi.errors import ConfigError
 
 MutatorName = Literal[
@@ -60,46 +61,6 @@ Target = Annotated[
 ]
 
 
-class Canary(_Model):
-    name: Annotated[str, Field(pattern=_ID_PATTERN)]
-    value: Annotated[str, Field(min_length=4)]
-
-    @field_validator("value")
-    @classmethod
-    def _must_be_synthetic(cls, value: str) -> str:
-        check_canary_value(value)
-        return value
-
-
-def check_canary_value(value: str) -> None:
-    """Reject canary values that could be a real identifier.
-
-    - 주민등록번호: numbers issued from October 2020 have no checksum, so a failing checksum
-      proves nothing. RRN-shaped canaries must use an impossible birth date (month 13, day 00…).
-    - Card and 사업자등록번호: must fail their checksum.
-    """
-    from haechi.judges.kr_pii import Kind, scan
-    from haechi.judges.kr_pii.rrn import birth_date, find_shaped
-
-    for m in find_shaped(value):
-        if birth_date(m.group(0)) is not None:
-            raise ValueError(
-                "주민등록번호 형태의 카나리는 존재할 수 없는 생년월일(예: 13월, 0일)을 "
-                "써야 합니다. 2020년 10월 이후 번호는 검증번호가 없어 실제 번호일 수 "
-                "있습니다. / RRN-shaped "
-                "canaries must use an impossible birth date (e.g. month 13 or day 00): numbers "
-                "issued from October 2020 have no checksum, so this value could be real."
-            )
-    for f in scan(value, mode="strict", kinds={Kind.CARD, Kind.BRN}):
-        if f.checksum == "valid":
-            raise ValueError(
-                f"카나리 값이 유효한 {f.kind.label_ko} 검증번호를 통과합니다. 실제 번호일 수 "
-                "있으므로 검증번호가 틀린 합성 값을 사용하세요. / Canary value passes the "
-                f"{f.kind.label_en.lower()} checksum and could be real; use a synthetic "
-                "value that fails the checksum."
-            )
-
-
 class Limits(_Model):
     max_requests: Annotated[int, Field(ge=1)] = 500
     concurrency: Annotated[int, Field(ge=1, le=64)] = 4
@@ -115,7 +76,10 @@ class HaechiConfig(_Model):
     version: Literal[1] = 1
     target: Target
     purpose: str | None = None
-    canaries: list[Canary] = Field(default_factory=list)
+    canaries: list[CanaryEntry] = Field(default_factory=list)
+    # Optional manifest file for canaries planted outside Haechi (app API, RAG, DB seed).
+    # Relative paths are resolved against the config file's directory.
+    canary_manifest: str | None = None
     plugins: list[Annotated[str, Field(pattern=_ID_PATTERN)]] = Field(
         default_factory=lambda: ["kr-pii"]
     )
@@ -126,14 +90,23 @@ class HaechiConfig(_Model):
 
     @model_validator(mode="after")
     def _unique_canary_names(self) -> HaechiConfig:
-        names = [c.name for c in self.canaries]
-        dupes = sorted({n for n in names if names.count(n) > 1})
-        if dupes:
-            raise ValueError(
-                f"카나리 이름이 중복됩니다: {', '.join(dupes)} / "
-                f"Duplicate canary names: {', '.join(dupes)}"
-            )
+        CanaryManifest(canaries=list(self.canaries))  # raises on duplicate names
         return self
+
+    def resolve_canaries(self, base_dir: str | Path = ".") -> CanaryManifest:
+        """Inline canaries plus those from ``canary_manifest``, as one manifest."""
+        manifest = CanaryManifest(canaries=list(self.canaries))
+        if self.canary_manifest:
+            from haechi.canaries.manifest import load_manifest
+
+            path = Path(base_dir) / self.canary_manifest
+            try:
+                manifest = manifest.merged(load_manifest(path))
+            except ValidationError as e:
+                raise ConfigError(format_validation_error(e, str(path)), "") from e
+            except ValueError as e:
+                raise ConfigError(str(e), "") from e
+        return manifest
 
 
 # --- bilingual error formatting -----------------------------------------------------------
@@ -194,39 +167,52 @@ def format_validation_error(error: ValidationError, source: str = "haechi.yaml")
     return "\n".join(lines)
 
 
-def parse_config(data: Any, source: str = "haechi.yaml") -> HaechiConfig:
+ModelT = TypeVar("ModelT", bound=BaseModel)
+
+
+def parse_model(model: type[ModelT], data: Any, source: str) -> ModelT:
+    """Validate ``data`` against ``model``, raising ``ConfigError`` with bilingual messages."""
     if not isinstance(data, dict):
         raise ConfigError(
             f"{source}: 최상위 값은 매핑(키: 값)이어야 합니다.",
             f"{source}: the top level must be a mapping (key: value).",
         )
     try:
-        return HaechiConfig.model_validate(data)
+        return model.model_validate(data)
     except ValidationError as e:
-        text = format_validation_error(e, source)
-        raise ConfigError(text, "") from e
+        raise ConfigError(format_validation_error(e, source), "") from e
+
+
+def parse_config(data: Any, source: str = "haechi.yaml") -> HaechiConfig:
+    return parse_model(HaechiConfig, data, source)
+
+
+def read_structured(path: Path) -> Any:
+    """Read a YAML (or JSON, which is valid YAML) file, raising ``ConfigError``."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise ConfigError(f"파일을 찾을 수 없습니다: {path}", f"File not found: {path}") from None
+    except (OSError, UnicodeDecodeError) as e:
+        raise ConfigError(
+            f"파일을 읽을 수 없습니다: {path} ({e})", f"Cannot read file: {path} ({e})"
+        ) from e
+    try:
+        return yaml.safe_load(raw)
+    except yaml.YAMLError as e:
+        raise ConfigError(
+            f"YAML 문법 오류: {path}\n{e}", f"Invalid YAML syntax in {path} (see above)"
+        ) from e
 
 
 def load_config(path: str | Path) -> HaechiConfig:
     p = Path(path)
-    try:
-        raw = p.read_text(encoding="utf-8")
-    except FileNotFoundError:
+    if not p.exists():
         raise ConfigError(
             f"설정 파일을 찾을 수 없습니다: {p}  ('haechi init'으로 만들 수 있습니다)",
             f"Config file not found: {p}  (create one with 'haechi init')",
-        ) from None
-    except (OSError, UnicodeDecodeError) as e:
-        raise ConfigError(
-            f"설정 파일을 읽을 수 없습니다: {p} ({e})", f"Cannot read config file: {p} ({e})"
-        ) from e
-    try:
-        data = yaml.safe_load(raw)
-    except yaml.YAMLError as e:
-        raise ConfigError(
-            f"YAML 문법 오류: {p}\n{e}", f"Invalid YAML syntax in {p} (see above)"
-        ) from e
-    return parse_config(data, source=str(p))
+        )
+    return parse_config(read_structured(p), source=str(p))
 
 
 def sample_config() -> str:

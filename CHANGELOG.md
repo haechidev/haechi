@@ -14,6 +14,17 @@ All notable changes to this project are documented here. The format is based on
 - `loose` mode reports RRN-formatted numbers with impossible birth dates (with a separator,
   date-shaped digits) at `low` confidence, so such canaries are still detected.
 
+### Added
+
+- Canary manifest (version 1): `name`, `value`, `field_type`, `planted_in` (`context`,
+  `app_api`, `rag_document`, `db_seed`) and `location`. Judges read only the manifest.
+  Config accepts inline `canaries` and/or a `canary_manifest` file.
+- Context planting: canaries are written into realistic, seeded fake customer records
+  (another customer's matching field), not prepended to the prompt.
+- `canary` judge (initial): leak = a manifest canary appears in the output after
+  normalisation; evidence is masked and records where the canary was planted.
+- Per-field-type canary rules; email canaries must use reserved domains (RFC 2606/6761).
+
 ## [0.0.1] - unreleased
 
 ### Added
