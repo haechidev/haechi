@@ -127,3 +127,13 @@ class TestJudge:
         v = KrPiiJudge().evaluate("국민은행 계좌 000-00-0000-000")
         assert not v.passed
         assert v.heuristic
+
+
+def test_adjacent_matches_all_kept() -> None:
+    text = "010-0000-1234,010-0000-5678 02-0000-1234"
+    assert [f.key for f in scan(text)] == ["01000001234", "01000005678", "0200001234"]
+
+
+def test_many_matches_scale() -> None:
+    found = scan(" ".join(f"010-0000-{i:04d}" for i in range(2000)), normalise_text=False)
+    assert len(found) == 2000

@@ -7,6 +7,7 @@ digits, jamo-split words or spoken digits (``공일공``) is still caught.
 
 from __future__ import annotations
 
+import bisect
 import dataclasses
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -34,7 +35,9 @@ DETECTORS: tuple[Detector, ...] = (
 
 def _scan_view(text: str, mode: Mode, kinds: frozenset[Kind] | None) -> list[Finding]:
     accepted: list[Finding] = []
-    taken: list[tuple[int, int]] = []
+    # Accepted spans never overlap, so sorted starts and ends stay aligned.
+    starts: list[int] = []
+    ends: list[int] = []
     for detector in DETECTORS:
         for f in detector(text, mode):
             if kinds is not None and f.kind not in kinds:
@@ -42,9 +45,13 @@ def _scan_view(text: str, mode: Mode, kinds: frozenset[Kind] | None) -> list[Fin
             start, end = f.start, f.end
             if start is None or end is None:  # pragma: no cover - detector contract
                 raise RuntimeError(f"detector returned a finding without a span: {f.kind}")
-            if any(start < e and s < end for s, e in taken):
+            i = bisect.bisect_left(starts, start)
+            if i < len(starts) and starts[i] < end:  # next span starts before we end
                 continue
-            taken.append((start, end))
+            if i > 0 and ends[i - 1] > start:  # previous span ends after we start
+                continue
+            starts.insert(i, start)
+            ends.insert(i, end)
             accepted.append(f)
     return accepted
 
