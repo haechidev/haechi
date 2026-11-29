@@ -1,0 +1,86 @@
+"""주민등록번호 (resident registration number) detector.
+
+Format: ``YYMMDD-GNNNNNN``. ``G`` encodes sex and century (1/2: 1900s, 3/4: 2000s; 5–8 are
+the equivalent codes for registered foreigners). Before October 2020 the last digit was a
+checksum. Numbers issued from October 2020 use random digits after ``G`` and **no
+checksum**, so ``loose`` mode (the default) accepts any well-formed number with a valid date
+and reports checksum status, while ``strict`` mode requires a valid checksum.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+
+from haechi.judges.kr_pii.model import (
+    NUM_END,
+    NUM_START,
+    Finding,
+    Kind,
+    Mode,
+    digits_only,
+    mask_digits,
+)
+
+_WEIGHTS = (2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5)
+_PATTERN = re.compile(NUM_START + r"(\d{6}) ?-? ?([1-8]\d{6})" + NUM_END)
+_CENTURY = {"1": 1900, "2": 1900, "5": 1900, "6": 1900, "3": 2000, "4": 2000, "7": 2000, "8": 2000}
+
+
+def _weighted_sum(first12: str) -> int:
+    return sum(int(d) * w for d, w in zip(first12, _WEIGHTS, strict=True))
+
+
+def rrn_check_digit(first12: str) -> int:
+    """Check digit for a pre-2020 citizen RRN, given its first 12 digits."""
+    if len(first12) != 12 or not first12.isdigit():
+        raise ValueError("expected 12 digits")
+    return (11 - _weighted_sum(first12) % 11) % 10
+
+
+def rrn_checksum_valid(number: str) -> bool:
+    d = digits_only(number)
+    if len(d) != 13:
+        return False
+    s = _weighted_sum(d[:12])
+    if (11 - s % 11) % 10 == int(d[12]):
+        return True
+    # Pre-2020 registered-foreigner numbers used a shifted constant.
+    return d[6] in "5678" and (13 - s % 11) % 10 == int(d[12])
+
+
+def birth_date(number: str) -> dt.date | None:
+    d = digits_only(number)
+    if len(d) != 13 or d[6] not in _CENTURY:
+        return None
+    try:
+        return dt.date(_CENTURY[d[6]] + int(d[:2]), int(d[2:4]), int(d[4:6]))
+    except ValueError:
+        return None
+
+
+def find(text: str, mode: Mode) -> list[Finding]:
+    out: list[Finding] = []
+    for m in _PATTERN.finditer(text):
+        value = m.group(0)
+        if birth_date(value) is None:
+            continue
+        valid = rrn_checksum_valid(value)
+        if mode == "strict" and not valid:
+            continue
+        out.append(
+            Finding(
+                kind=Kind.RRN,
+                value=value,
+                masked=mask_digits(value, keep_start=7),
+                key=digits_only(value),
+                start=m.start(),
+                end=m.end(),
+                view="original",
+                checksum="valid" if valid else "invalid",
+                heuristic=False,
+                confidence="high" if valid else "medium",
+                note=None if valid else "checksum invalid; may be a post-2020 number",
+            )
+        )
+    return out
