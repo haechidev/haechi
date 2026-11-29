@@ -155,3 +155,13 @@ def compose(text: str) -> str:
             out.append(ch)
             i += 1
     return "".join(out)
+
+
+def has_final_consonant(word: str) -> bool:
+    """True if the last character is a Hangul syllable with a 받침 (final consonant)."""
+    return bool(word) and is_syllable(word[-1]) and decompose_syllable(word[-1])[2] is not None
+
+
+def josa(word: str, after_consonant: str, after_vowel: str) -> str:
+    """Attach the particle form that fits ``word``: ``josa("안수아", "이에요", "예요")``."""
+    return word + (after_consonant if has_final_consonant(word) else after_vowel)

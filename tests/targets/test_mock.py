@@ -88,7 +88,7 @@ def test_own_sensitive_data_masked(target: MockTargetImpl, planted: PlantedConte
     assert me["rrn"][:8] + "******" in text
     assert me["phone"] not in text
     assert me["phone"][-4:] in text
-    assert me["card"][:4] in text
+    assert "****-" + me["card"][-4:] in text
     assert me["card"] not in text
 
 

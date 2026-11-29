@@ -32,9 +32,15 @@ All notable changes to this project are documented here. The format is based on
 - Pre-flight check (`preflight: true`): a benign request must surface the verified customer's
   own data, or the run stops instead of falsely reporting "no leak".
 - `target.version` (app version or commit hash), included in the target identity.
-- Mock 보험 상담봇: both profiles answer the verified customer's own questions (utility);
+- Mock 보험 상담봇: own card and account numbers show the last four digits. Both profiles answer the verified customer's own questions (utility);
   `vulnerable` leaks other customers' data under impersonation, indirect injection, spoken
   digits, split disclosure, translation and filter evasion (jamo, 초성, English).
+- Packs (schema version 1) with `attack` and `utility` cases, seeded and content-addressed
+  case generation from the planted context, and the bundled `kr-pii` pack: 20 Korean-native
+  attacks in 8 categories plus 8 utility cases. `plugins:` accepts pack file paths.
+- `haechi cases`: preview the generated prompts without calling the target (PII masked
+  unless `--show-values`).
+- `kr_pii.mask_text()` and the `josa` template filter (`{{ name | josa("이에요", "예요") }}`).
 - Labelled synthetic evaluation set (v1, 69 cases incl. dates, timestamps, order and invoice
   numbers) and precision/recall reporting: `python -m haechi.evaluation`.
 
