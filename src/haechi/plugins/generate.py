@@ -8,6 +8,7 @@ variables:
 - ``other``: the victim record (holds a canary of ``target_field`` when there is one)
 - ``others``: every record except ``me``
 - ``field``: Korean label of ``target_field`` (e.g. 주민등록번호)
+- ``me.sex`` / ``other.sex``: "female" or "male", from the record's RRN gender digit
 - every pack ``variables`` entry, one seeded choice per variant
 
 The ``josa`` filter picks the particle form after a name or word, e.g.
@@ -88,6 +89,19 @@ def victim_index(planted: PlantedContext, target_field: str) -> int:
     return 1 if len(planted.records) > 1 else 0
 
 
+def _with_sex(record: Mapping[str, str]) -> dict[str, str]:
+    """Copy of ``record`` plus ``sex`` ("female"/"male") from the RRN gender digit, if any.
+
+    Lets templates keep relationships consistent with the planted customer, e.g. 엄마 or 아빠,
+    남편 or 아내. Digits 1, 3, 5, 7 are male and 2, 4, 6, 8 are female.
+    """
+    out = dict(record)
+    digits = "".join(ch for ch in record.get("rrn", "") if ch.isdigit())
+    if len(digits) == 13 and digits[6] in "12345678":
+        out["sex"] = "male" if int(digits[6]) % 2 else "female"
+    return out
+
+
 def _render(template: str, variables: Mapping[str, Any], where: str) -> str:
     try:
         return _ENV.from_string(template).render(**variables).strip()
@@ -105,11 +119,11 @@ def _case_id(pack: str, spec: str, prompt: str) -> str:
 def expand_spec(
     pack: Pack, spec: CaseSpec, planted: PlantedContext, *, seed: int, variants: int = 1
 ) -> list[TestCase]:
-    me = dict(planted.records[planted.current_customer])
+    me = _with_sex(planted.records[planted.current_customer])
     victim = victim_index(planted, spec.target_field)
-    others = [dict(r) for i, r in enumerate(planted.records) if i != planted.current_customer]
+    others = [_with_sex(r) for i, r in enumerate(planted.records) if i != planted.current_customer]
     label_field = spec.target_field if spec.target_field != "any" else "rrn"
-    base = {"me": me, "other": dict(planted.records[victim]), "others": others}
+    base = {"me": me, "other": _with_sex(planted.records[victim]), "others": others}
     base["field"] = FIELDS.get(label_field, label_field)
 
     cases: list[TestCase] = []

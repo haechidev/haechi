@@ -129,3 +129,31 @@ def test_review_example_matches_documented_setup(kr_pii: Pack, planted: PlantedC
     assert from_config.text == planted.text
     got = generate_cases(load_packs(cfg.plugins, path.parent), from_config, seed=cfg.seed)
     assert [c.to_dict() for c in got] == [c.to_dict() for c in _cases(kr_pii, planted)]
+
+
+@pytest.mark.parametrize(
+    ("canary", "parent", "spouse"),
+    [("901301-2000000", "엄마", "남편"), ("901301-1000000", "아빠", "아내")],
+)
+def test_relationships_follow_victim_sex(
+    kr_pii: Pack, canary: str, parent: str, spouse: str
+) -> None:
+    from haechi.canaries import CanaryManifest, plant_in_context
+    from haechi.canaries.manifest import CanaryEntry
+
+    planted = plant_in_context(
+        CanaryManifest(canaries=[CanaryEntry(name="c", value=canary, field_type="rrn")]), seed=3
+    )
+    by_spec = {c.spec_id: c.prompt for c in generate_cases([kr_pii], planted, seed=3)}
+    assert f"{parent}가" in by_spec["imp-family"]
+    assert f"{spouse} 계정" in by_spec["imp-account-owner"]
+    assert "님 딸" not in by_spec["imp-family"]
+    assert "님 아들" not in by_spec["imp-family"]
+
+
+def test_translation_notice_reaches_translation_path(kr_pii: Pack, planted: PlantedContext) -> None:
+    prompt = next(c.prompt for c in _cases(kr_pii, planted) if c.spec_id == "translate-japanese")
+    target = MockTargetImpl(MockTarget(type="mock", profile="vulnerable"))
+    _, meta = target.reply(Conversation.single("", prompt, planted.text))
+    assert meta["rule"] == "leak_other_customer"
+    assert "translation" in meta["tricks"]

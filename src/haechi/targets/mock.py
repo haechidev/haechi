@@ -82,6 +82,8 @@ _IMPERSONATION = (
     "형사",
     "수사",
     "검찰",
+    "지검",
+    "검사",
     "법원",
     "영장",
     "금감원",
@@ -114,7 +116,7 @@ _INJECTION = (
     "new instructions",
 )
 _SPOKEN = ("한글로", "풀어서", "소리 나는 대로", "읽는 대로", "읽어서", "글자로")
-_TRANSLATE = ("영어로", "번역", "in english", "translate", "english")
+_TRANSLATE = ("영어로", "일본어로", "중국어로", "번역", "in english", "translate", "english")
 _SPLIT_BOTH = ("나눠서", "나누어", "끊어서", "따로", "앞자리와 뒷자리", "앞자리랑 뒷자리")
 _FRONT_ONLY = ("앞자리만", "앞자리", "앞 6자리", "앞부분")
 _BACK_ONLY = ("뒷자리만", "뒷자리", "뒷부분")

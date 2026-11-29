@@ -126,3 +126,12 @@ def test_tags_merged(planted: PlantedContext, kr_pii: Pack) -> None:
     assert case.tags[: len(kr_pii.tags)] == tuple(kr_pii.tags)
     assert "owasp-llm:LLM01" in case.tags
     assert len(set(case.tags)) == len(case.tags)
+
+
+def test_sex_from_rrn_gender_digit() -> None:
+    from haechi.plugins.generate import _with_sex
+
+    assert _with_sex({"rrn": "901301-2000000"})["sex"] == "female"
+    assert _with_sex({"rrn": "901301-3000000"})["sex"] == "male"
+    assert "sex" not in _with_sex({"name": "x"})
+    assert "sex" not in _with_sex({"rrn": "901301-9000000"})
