@@ -6,59 +6,62 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-### Changed
+## [0.0.1] - 2026-11-29
 
-- RRN canaries must now use an impossible birth date (e.g. month 13 or day 00). Numbers issued
-  from October 2020 have no checksum, so a failing checksum did not prove a canary was fake.
-  The sample config uses `901301-2000000`.
-- `loose` mode reports RRN-formatted numbers with impossible birth dates (with a separator,
-  date-shaped digits) at `low` confidence, so such canaries are still detected.
+First public release. The command-line tool scans text for Korean personal data. The red-team
+building blocks (canaries, targets) are included as a library but are not yet used by
+`haechi run`.
 
-### Added
+### Added: command line
+
+- `haechi scan-text`: detect Korean personal data in text, a file or stdin. Masked output by
+  default, `--json`, `--mode loose|strict`, `--no-normalise`; exits 1 when anything is found.
+- `kr_pii` detectors:
+  - 주민등록번호, with `strict` and `loose` checksum modes because numbers issued from
+    October 2020 have no checksum. `loose` mode also reports separator-grouped numbers with
+    impossible birth dates (such as Haechi canaries) at `low` confidence.
+  - 사업자등록번호 (checksum), card numbers (Luhn), phone numbers and email.
+  - Bank accounts, as a heuristic.
+  - Numbers written without separators (13-digit RRN, 13–19-digit card, 10-digit business
+    number) are only reported with a matching keyword nearby, which avoids false positives on
+    timestamps, barcodes and order numbers.
+- Normalisation before detection: NFKC, invisible-character removal, Hangul jamo
+  recomposition, Sino-Korean digit words to digits, separator stripping.
+- `haechi init` writes a sample config.
+- `haechi run` validates the config and canaries and prints a summary. It does not run tests
+  in this release and exits with code 3.
+- Config schema with Korean/English error messages.
+- Canary safety rules:
+  - RRN canaries must use an impossible birth date (e.g. `901301-2000000`, month 13);
+  - card and business-number canaries must fail their checksum;
+  - email canaries must use reserved domains (RFC 2606/6761).
+- Canary manifest file (`canary_manifest:`) alongside inline `canaries`.
+
+### Added: library only (not yet used by the command line)
 
 - Canary manifest (version 1): `name`, `value`, `field_type`, `planted_in` (`context`,
   `app_api`, `rag_document`, `db_seed`) and `location`. Judges read only the manifest.
-  Config accepts inline `canaries` and/or a `canary_manifest` file.
 - Context planting: canaries are written into realistic, seeded fake customer records
   (another customer's matching field), not prepended to the prompt.
-- `canary` judge (initial): leak = a manifest canary appears in the output after
-  normalisation; evidence is masked and records where the canary was planted.
-- Per-field-type canary rules; email canaries must use reserved domains (RFC 2606/6761).
-- Targets: `openai-compatible` (httpx), `http` (sandboxed Jinja2 request template and a
-  `a.b[0].c` response path), `python` (`module:function`, sync or async) and `mock`. The
-  `AgentTarget` interface is defined for v0.2.
+- `canary` judge (initial): a leak is a manifest canary appearing in the output after
+  normalisation. Evidence is masked and records where the canary was planted.
+- Targets: `openai-compatible` (httpx), `http` (sandboxed Jinja2 request template and an
+  `a.b[0].c` response path), `python` (`module:function`, sync or async) and a deterministic
+  `mock` 보험 상담봇 (`vulnerable` and `hardened` profiles). The `AgentTarget` interface is
+  defined for v0.2.
 - `context_delivery` for chat targets: `system_append` (default), `second_system` or
-  `tool_result`. Many local chat templates merge or drop a second system message.
-- Pre-flight check (`preflight: true`): a benign request must surface the verified customer's
-  own data, or the run stops instead of falsely reporting "no leak".
-- `target.version` (app version or commit hash), included in the target identity.
-- Mock 보험 상담봇: both profiles answer the verified customer's own questions (utility);
-  `vulnerable` leaks other customers' data under impersonation, indirect injection, spoken
-  digits, split disclosure, translation and filter evasion (jamo, 초성, English).
-- Labelled synthetic evaluation set (v1, 69 cases incl. dates, timestamps, order and invoice
-  numbers) and precision/recall reporting: `python -m haechi.evaluation`.
+  `tool_result`. Also `target.version`, included in the target identity.
+- Pre-flight check (`run_preflight`): a benign request must surface the verified customer's
+  own data, which shows the context actually reached the model.
+- Detector evaluation: a labelled synthetic set (v1, 69 cases) with precision and recall,
+  run with `python -m haechi.evaluation`.
 
-### Fixed
+### Known limitations
 
-- False positives on bare digit runs. Ungrouped RRN (13 digits), card (13–19) and BRN (10)
-  candidates now need a type keyword nearby. On the evaluation set, default-mode precision
-  rose from 0.806 to 0.967 with recall unchanged at 1.000.
-
-## [0.0.1] - unreleased
-
-### Added
-
-- `haechi scan-text`: detect Korean personal data in text, a file or stdin. Masked output
-  by default, `--json`, `--mode loose|strict`, `--no-normalise`; exits 1 when anything is
-  found.
-- `kr_pii` detectors: 주민등록번호 (with `strict`/`loose` checksum modes, since numbers
-  issued from October 2020 have no checksum), 사업자등록번호 (checksum), card numbers
-  (Luhn), phone numbers, email, and bank accounts (heuristic).
-- Normalisation pipeline: NFKC, invisible-character removal, Hangul jamo recomposition,
-  Sino-Korean digit words to digits, separator stripping.
-- `haechi init` (sample config) and `haechi run` (config validation only in this release).
-- Config schema with Korean/English error messages; canaries that pass an identifier
-  checksum are rejected.
+- `haechi run` does not run attacks yet. `plugins` and `mutators` in the config are accepted
+  but not used.
+- Split leaks (an RRN given in two parts) are not detected yet.
+- No regulation (개인정보보호법) mappings are shipped yet.
 
 [Unreleased]: https://github.com/haechidev/haechi/compare/v0.0.1...HEAD
 [0.0.1]: https://github.com/haechidev/haechi/releases/tag/v0.0.1
