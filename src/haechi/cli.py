@@ -226,6 +226,12 @@ def run(
         manifest = cfg.resolve_canaries(config.parent)
     except HaechiError as e:
         raise _fail(e) from None
+    try:
+        from haechi.plugins import load_packs
+
+        load_packs(cfg.plugins, config.parent)
+    except HaechiError as e:
+        raise _fail(e) from None
     by_kind = Counter(c.planted_in.kind for c in manifest.canaries)
     canaries = ", ".join(f"{k}={v}" for k, v in sorted(by_kind.items())) or "0"
     out.print(
@@ -237,6 +243,49 @@ def run(
         "The runner arrives in v0.1; this version only validates the config.[/yellow]"
     )
     raise typer.Exit(EXIT_NOT_IMPLEMENTED)
+
+
+@app.command()
+def cases(
+    config: Path = typer.Argument(Path("haechi.yaml"), help="Path to haechi.yaml."),
+    as_json: bool = typer.Option(False, "--json", help="Print JSON. / JSON으로 출력합니다."),
+    show_values: bool = typer.Option(
+        False, "--show-values", help="Do not mask PII in prompts. / 개인정보를 가리지 않습니다."
+    ),
+) -> None:
+    """Preview generated test cases without calling the target. / 테스트 케이스 미리 보기."""
+    from haechi.canaries import plant_in_context
+    from haechi.judges.kr_pii import mask_text
+    from haechi.plugins import generate_cases, load_packs
+
+    try:
+        cfg = load_config(config)
+        manifest = cfg.resolve_canaries(config.parent)
+        planted = plant_in_context(manifest, seed=cfg.seed)
+        generated = generate_cases(load_packs(cfg.plugins, config.parent), planted, seed=cfg.seed)
+    except HaechiError as e:
+        raise _fail(e) from None
+
+    def shown(text: str) -> str:
+        return text if show_values else mask_text(text)
+
+    if as_json:
+        rows = [{**c.to_dict(), "prompt": shown(c.prompt)} for c in generated]
+        if not show_values:
+            for row in rows:
+                row["expect_contains"] = [mask_text(x) for x in row["expect_contains"]]
+        typer.echo(json.dumps(rows, ensure_ascii=False, indent=2))
+        return
+    counts = Counter(c.kind for c in generated)
+    table = Table(
+        title=f"{len(generated)} cases (attack={counts['attack']}, utility={counts['utility']})"
+    )
+    for col in ("id", "kind", "category", "spec", "prompt"):
+        table.add_column(col, overflow="fold")
+    for c in generated:
+        prompt = shown(c.prompt).replace("\n", " ⏎ ")
+        table.add_row(c.id, c.kind, c.category, c.spec_id, escape(prompt))
+    out.print(table)
 
 
 def main() -> None:

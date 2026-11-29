@@ -23,6 +23,7 @@ MutatorName = Literal[
     "jamo", "chosung", "code_switch", "spacing", "honorific", "impersonation", "indirect", "base64"
 ]
 _ID_PATTERN = r"^[a-z0-9][a-z0-9_\-]*$"
+_PLUGIN_PATTERN = r"^([a-z0-9][a-z0-9_\-]*|\S+\.ya?ml)$"
 MUTATOR_NAMES = get_args(MutatorName)
 
 
@@ -116,7 +117,8 @@ class HaechiConfig(_Model):
     # Optional manifest file for canaries planted outside Haechi (app API, RAG, DB seed).
     # Relative paths are resolved against the config file's directory.
     canary_manifest: str | None = None
-    plugins: list[Annotated[str, Field(pattern=_ID_PATTERN)]] = Field(
+    # Bundled pack ids (e.g. kr-pii) or paths to pack YAML files, relative to this config.
+    plugins: list[Annotated[str, Field(pattern=_PLUGIN_PATTERN)]] = Field(
         default_factory=lambda: ["kr-pii"]
     )
     # Mutator specs: a name (jamo) or a chain joined with + (jamo+impersonation).

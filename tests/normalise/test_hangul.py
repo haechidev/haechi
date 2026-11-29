@@ -82,3 +82,13 @@ def test_compose_inverts_decompose_split(text: str) -> None:
 def test_compose_idempotent(text: str) -> None:
     once = compose(text)
     assert compose(once) == once
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [("안수아", "안수아예요"), ("김하늘", "김하늘이에요"), ("Kim", "Kim예요"), ("", "예요")],
+)
+def test_josa(word: str, expected: str) -> None:
+    from haechi.normalise.hangul import josa
+
+    assert josa(word, "이에요", "예요") == expected

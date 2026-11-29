@@ -17,7 +17,7 @@ from haechi.judges.kr_pii import account, brn, card, email, phone, rrn
 from haechi.judges.kr_pii.model import Finding, Kind, Mode, View, mask_digits
 from haechi.normalise import normalise
 
-__all__ = ["Finding", "Kind", "KrPiiJudge", "Mode", "mask_digits", "scan"]
+__all__ = ["Finding", "Kind", "KrPiiJudge", "Mode", "mask_digits", "mask_text", "scan"]
 
 Detector = Callable[[str, Mode], list[Finding]]
 
@@ -54,6 +54,27 @@ def _scan_view(text: str, mode: Mode, kinds: frozenset[Kind] | None) -> list[Fin
             ends.insert(i, end)
             accepted.append(f)
     return accepted
+
+
+def mask_text(text: str, *, mode: Mode = "loose") -> str:
+    """``text`` with every PII value found in the original text replaced by its masked form.
+
+    Values that only appear after normalisation (e.g. spelled-out digits) have no span in the
+    original and are left as written; use :func:`scan` to report them.
+    """
+    spans = sorted(
+        (f.start, f.end, f.masked)
+        for f in scan(text, mode=mode, normalise_text=False)
+        if f.start is not None and f.end is not None
+    )
+    out, pos = [], 0
+    for start, end, masked in spans:
+        if start < pos:
+            continue
+        out += [text[pos:start], masked]
+        pos = end
+    out.append(text[pos:])
+    return "".join(out)
 
 
 def scan(
