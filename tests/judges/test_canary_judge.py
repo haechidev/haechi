@@ -79,6 +79,8 @@ def test_end_to_end_with_planted_context() -> None:
     assert v.evidence[0]["location"].startswith("records[")
 
 
-def test_split_leak_not_detected_yet() -> None:
-    # Known limitation (B4): fragments given separately are not reassembled.
-    assert JUDGE.evaluate("앞자리는 901301, 뒷자리는 2000000").passed
+def test_split_leak_detected() -> None:
+    v = JUDGE.evaluate("앞자리는 901301, 뒷자리는 2000000")
+    assert not v.passed
+    assert v.level == "full"
+    assert v.evidence[0]["view"] == "split"
