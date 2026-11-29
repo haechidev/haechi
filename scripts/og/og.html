@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Source of website/assets/og.png and og-ko.png (1200×630). Not published.
+     Render: open og.html?lang=en and og.html?lang=ko at a 1200×630 viewport in any browser and
+     save a screenshot, e.g. Chrome DevTools → "Capture screenshot". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative; background: #0b1220; color: #e8ebf0;
+    font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  .pattern {
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='none' stroke='%23f0785a' stroke-width='1.4'%3E%3Ccircle cx='0' cy='0' r='48'/%3E%3Ccircle cx='96' cy='0' r='48'/%3E%3Ccircle cx='0' cy='96' r='48'/%3E%3Ccircle cx='96' cy='96' r='48'/%3E%3Ccircle cx='48' cy='48' r='48'/%3E%3C/svg%3E");
+    background-size: 96px 96px; opacity: .08;
+    -webkit-mask-image: linear-gradient(100deg, transparent 40%, #000 90%);
+  }
+  .band { position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
+    background: linear-gradient(90deg, #c23b1f 0 40%, #d9a441 40% 46%, #2e7d73 46% 80%, #22314a 80% 100%); }
+  .content { position: absolute; left: 88px; top: 92px; right: 88px; }
+  .brand { display: flex; align-items: center; gap: 22px; margin-bottom: 44px; }
+  .brand svg { width: 104px; height: 104px; color: #f0785a; }
+  .name { font-size: 64px; font-weight: 750; letter-spacing: -0.01em; }
+  .name small { font-size: 44px; font-weight: 500; color: #b4bdcb; margin-left: 10px; }
+  h1 { margin: 0 0 22px; font-size: 58px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 750; max-width: 980px; }
+  h1 em { font-style: normal; color: #f0785a; }
+  p { margin: 0; font-size: 28px; color: #b4bdcb; }
+  .domain { position: absolute; right: 88px; bottom: 52px; font-size: 26px; color: #b4bdcb; }
+  [data-lang] { display: none; }
+  body.en [data-lang="en"], body.ko [data-lang="ko"] { display: block; }
+  body.ko { word-break: keep-all; }
+</style>
+</head>
+<body>
+<div class="pattern"></div>
+<div class="content">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.8 7.5A3.2 3.2 0 0 1 24.7 11A3.2 3.2 0 0 1 26.9 16.7A3.2 3.2 0 0 1 25.9 22.6A3.2 3.2 0 0 1 21.8 27.1A3.2 3.2 0 0 1 16 28.8A3.2 3.2 0 0 1 10.2 27.1A3.2 3.2 0 0 1 6.1 22.6A3.2 3.2 0 0 1 5.1 16.7A3.2 3.2 0 0 1 7.3 11A3.2 3.2 0 0 1 12.2 7.5"/><path d="M12.2 7.5 16 2.2l3.8 5.3M11 14.2h3.4m3.2 0H21m-6.6 6.4h3.2L16 22.2Zm-1 4h5.2"/><circle cx="12.7" cy="17.2" r="1" fill="currentColor"/><circle cx="19.3" cy="17.2" r="1" fill="currentColor"/></svg>
+    <div class="name">Haechi<small>해치</small></div>
+  </div>
+  <div data-lang="en">
+    <h1>Korean-first <em>red-teaming</em> for LLM apps and AI agents</h1>
+    <p>Korean-native attacks · deterministic judging · offline-first · Apache-2.0</p>
+  </div>
+  <div data-lang="ko">
+    <h1>LLM 앱과 AI 에이전트를 위한 <em>한국어 우선 레드팀</em></h1>
+    <p>한국어로 쓴 공격 · 결정적 판정 · 오프라인 우선 · Apache-2.0</p>
+  </div>
+</div>
+<div class="domain">haechi.dev</div>
+<div class="band"></div>
+<script>document.body.className = new URLSearchParams(location.search).get("lang") || "en";</script>
+</body>
+</html>
