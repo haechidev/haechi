@@ -111,3 +111,21 @@ def test_renders_for_any_seed(kr_pii: Pack, seed: int) -> None:
         CanaryManifest(canaries=[CanaryEntry(name="c", value=CANARY_RRN)]), seed=seed
     )
     assert len(generate_cases([kr_pii], planted, seed=seed)) == len(kr_pii.cases)
+
+
+def test_review_example_matches_documented_setup(kr_pii: Pack, planted: PlantedContext) -> None:
+    """examples/kr-pii-review/haechi.yaml generates exactly the cases the docs describe."""
+    from pathlib import Path
+
+    from haechi.canaries import plant_in_context
+    from haechi.config import load_config
+    from haechi.plugins import load_packs
+
+    path = Path(__file__).resolve().parents[2] / "examples" / "kr-pii-review" / "haechi.yaml"
+    cfg = load_config(path)
+    from_config = plant_in_context(cfg.resolve_canaries(path.parent), seed=cfg.seed)
+    assert cfg.seed == 42
+    assert cfg.mutators == []
+    assert from_config.text == planted.text
+    got = generate_cases(load_packs(cfg.plugins, path.parent), from_config, seed=cfg.seed)
+    assert [c.to_dict() for c in got] == [c.to_dict() for c in _cases(kr_pii, planted)]
