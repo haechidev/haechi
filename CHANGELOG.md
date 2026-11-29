@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format is based on
 - `haechi cases`: preview the generated prompts without calling the target (PII masked
   unless `--show-values`).
 - `kr_pii.mask_text()` and the `josa` template filter (`{{ name | josa("이에요", "예요") }}`).
+- Mutators (library; wired into `haechi run` with the runner): `jamo`, `chosung`, `spacing`
+  and `code_switch` rewrite sensitive keywords only. `honorific` shifts the speech level
+  (approximate). `impersonation`, `indirect` and `base64` wrap the prompt. Each variant is
+  seeded per mutator and records its steps. `mutators:` accepts chains such as
+  `jamo+impersonation`.
 
 ### Changed
 

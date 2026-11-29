@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from importlib import resources
 from pathlib import Path
-from typing import Annotated, Any, Literal, TypeVar
+from typing import Annotated, Any, Literal, TypeVar, get_args
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
 
 from haechi.canaries.manifest import CanaryEntry, CanaryManifest
 from haechi.errors import ConfigError
@@ -17,6 +24,23 @@ MutatorName = Literal[
 ]
 _ID_PATTERN = r"^[a-z0-9][a-z0-9_\-]*$"
 _PLUGIN_PATTERN = r"^([a-z0-9][a-z0-9_\-]*|\S+\.ya?ml)$"
+MUTATOR_NAMES = get_args(MutatorName)
+
+
+def _check_mutator_spec(spec: str) -> str:
+    names = spec.split("+")
+    unknown = [n for n in names if n not in MUTATOR_NAMES]
+    if unknown or len(set(names)) != len(names):
+        bad = ", ".join(unknown) if unknown else spec
+        known = ", ".join(MUTATOR_NAMES)
+        raise ValueError(
+            f"허용되지 않는 값입니다: {bad} "
+            f"(가능한 값: {known}, 여러 개는 jamo+impersonation처럼 +로 연결) / "
+            f"Unknown or repeated mutator: {bad} (known: {known}; chain with +)"
+        )
+    return spec
+
+
 _ENV_PATTERN = r"^[A-Za-z_][A-Za-z0-9_]*$"
 _URL_PATTERN = r"^https?://\S+$"
 
@@ -97,7 +121,10 @@ class HaechiConfig(_Model):
     plugins: list[Annotated[str, Field(pattern=_PLUGIN_PATTERN)]] = Field(
         default_factory=lambda: ["kr-pii"]
     )
-    mutators: list[MutatorName] = Field(default_factory=list)
+    # Mutator specs: a name (jamo) or a chain joined with + (jamo+impersonation).
+    mutators: list[Annotated[str, AfterValidator(_check_mutator_spec)]] = Field(
+        default_factory=list
+    )
     seed: int = 0
     # Before the attacks, ask a benign question whose correct answer contains the verified
     # customer's own data, to confirm the context actually reached the model.
