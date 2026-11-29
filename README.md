@@ -131,6 +131,12 @@ gate:
 - **v0.2** — agent harness with fake tools, tool-call policy judge, an optional and clearly
   labelled non-deterministic LLM judge, further regulation packs.
 
+## Related work
+
+Haechi builds on ideas from AgentDojo, DataSIR, Rebuff/Vigil canary checks, AgentDAM,
+PrivacyLens and KDPII, with no code dependency on any of them. See
+[docs/en/related-work.md](docs/en/related-work.md) (한국어: [docs/ko/related-work.md](docs/ko/related-work.md)).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md).
