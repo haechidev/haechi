@@ -222,9 +222,15 @@ def run(
     except HaechiError as e:
         raise _fail(e) from None
     out.print(f"[green]설정 확인 완료 / Config OK[/green]: {escape(str(config))}")
+    try:
+        manifest = cfg.resolve_canaries(config.parent)
+    except HaechiError as e:
+        raise _fail(e) from None
+    by_kind = Counter(c.planted_in.kind for c in manifest.canaries)
+    canaries = ", ".join(f"{k}={v}" for k, v in sorted(by_kind.items())) or "0"
     out.print(
         f"  target={cfg.target.type} plugins={','.join(cfg.plugins)} "
-        f"mutators={','.join(cfg.mutators) or '-'} canaries={len(cfg.canaries)} seed={cfg.seed}"
+        f"mutators={','.join(cfg.mutators) or '-'} canaries({canaries}) seed={cfg.seed}"
     )
     err.print(
         "[yellow]실행기는 v0.1에서 제공됩니다. 지금은 설정 검증만 합니다. / "

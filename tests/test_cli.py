@@ -129,7 +129,15 @@ class TestInitAndRun:
         result = invoke("run", str(target))
         assert result.exit_code == EXIT_NOT_IMPLEMENTED
         assert "Config OK" in result.output
+        assert "canaries(context=1)" in result.output
         assert "v0.1" in result.output
+
+    def test_run_with_bad_external_manifest(self, tmp_path: Path) -> None:
+        cfg = tmp_path / "haechi.yaml"
+        cfg.write_text("target: {type: mock}\ncanary_manifest: missing.yaml\n", encoding="utf-8")
+        result = invoke("run", str(cfg))
+        assert result.exit_code == EXIT_USAGE
+        assert "missing.yaml" in result.output
 
     def test_run_missing_config(self, tmp_path: Path) -> None:
         result = invoke("run", str(tmp_path / "nope.yaml"))
