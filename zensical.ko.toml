@@ -1,21 +1,18 @@
-# Korean documentation site, served at https://haechi.dev/ko/.
-# Mirrors zensical.toml; build it after the English site, which owns site/.
-#
-#   uv run --only-group docs zensical build --strict -f zensical.ko.toml
+# Korean docs, served at https://haechi.dev/ko/docs/. Mirrors zensical.toml.
 
 [project]
 site_name = "Haechi (해치)"
 site_description = "LLM 앱과 AI 에이전트를 위한 한국어 우선 레드팀·테스트 도구. 개인정보보호법에 매핑."
-site_url = "https://haechi.dev/ko/"
+site_url = "https://haechi.dev/ko/docs/"
 site_author = "Haechi contributors"
 copyright = "Copyright &copy; Haechi contributors · Apache-2.0 · 법률 자문이 아닙니다"
 repo_url = "https://github.com/haechidev/haechi"
 repo_name = "haechidev/haechi"
 docs_dir = "docs/ko"
-site_dir = "site/ko"
+site_dir = "site/ko/docs"
 
 nav = [
-  { "홈" = "index.md" },
+  { "시작하기" = "index.md" },
   { "가이드" = [
     { "테스트 대상" = "targets.md" },
     { "플러그인과 팩" = "packs.md" },
@@ -31,11 +28,14 @@ nav = [
 [project.theme]
 language = "ko"
 font = false
+logo = "/assets/haechi.svg"
+favicon = "/assets/haechi.svg"
 features = [
   "content.code.copy",
   "navigation.footer",
   "navigation.indexes",
   "navigation.sections",
+  "navigation.tabs",
   "navigation.top",
   "search.highlight",
 ]
@@ -52,14 +52,17 @@ scheme = "slate"
 toggle.icon = "lucide/sun"
 toggle.name = "밝은 테마로 전환"
 
+[project.extra]
+homepage = "/ko/"
+
 [[project.extra.alternate]]
 name = "English"
-link = "/"
+link = "/docs/"
 lang = "en"
 
 [[project.extra.alternate]]
 name = "한국어"
-link = "/ko/"
+link = "/ko/docs/"
 lang = "ko"
 
 [project.markdown_extensions]

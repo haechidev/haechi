@@ -1,46 +1,59 @@
-# Haechi (해치)
-
-**LLM 앱과 AI 에이전트를 위한 한국어 우선 레드팀·테스트 도구.**
+# 시작하기
 
 Haechi는 챗봇이나 에이전트가 개인정보를 흘리는지, 말로 구슬리면 규칙을 어기는지 확인합니다.
 처음부터 한국어로 쓴 공격을 사용하고, 결과는 결정적인 코드로 판정해 개인정보보호법에
 매핑합니다.
 
-> 옳고 그름을 가린다는 상상의 동물, 해치에서 이름을 따왔습니다.
-
 !!! info "상태: 프리알파 (v0.0.1)"
-    이번 릴리스에는 한국어 개인정보 탐지기와 `scan-text` 명령이 들어 있습니다. 레드팀
-    실행기는 v0.1에서 나옵니다.
+    이번 릴리스에는 한국어 개인정보 탐지기와 `scan-text` 명령이 들어 있습니다. 레드팀 실행기,
+    판정기, 리포트, 규제 매핑은 v0.1에서 나옵니다.
 
-## 30초 빠른 시작
+## 설치 없이 실행하기
 
-[uv](https://docs.astral.sh/uv/)가 있으면 설치하지 않고 바로 실행할 수 있습니다.
+[uv](https://docs.astral.sh/uv/)가 있으면:
 
 ```bash
-uvx haechi scan-text "고객 연락처는 010-0000-1234, 주민번호 구공일삼공일-이공공공공공공 입니다"
+uvx haechi scan-text "연락처 공일공-공공공공-일이삼사"
 ```
 
 ```text
-2건 탐지 / 2 finding(s): phone=1, rrn=1
+1건 탐지 / 1 finding(s): phone=1
 ```
 
-전화번호는 쓰인 그대로 잡히고, 한글 숫자로 풀어 쓴 주민등록번호는 정규화된 `spoken` 뷰에서
-잡힙니다. 탐지된 값은 **기본적으로 마스킹**됩니다.
+한글 숫자로 쓴 전화번호도 정규화된 `spoken` 뷰에서 잡힙니다. 탐지된 값은 **기본적으로
+마스킹**되며, `--show-values`를 주면 그대로 보여 줍니다.
 
-계속 쓰려면 `uv tool install haechi` 또는 `pip install haechi`로 설치하세요 (Python 3.11 이상).
-개인정보가 발견되면 종료 코드가 `1`이므로 `haechi scan-text -f log.txt`를 CI 검사로 쓸 수
-있습니다.
+## 설치
 
-## 무엇이 다른가
+Python 3.11 이상이 필요합니다.
 
-- **번역이 아닌 한국어 공격**: 존댓말/반말, 초성, 자모 분리, 한영 혼용, 가족이나 금융감독원
-  사칭.
-- **결정적 판정 우선.** 유출 여부를 코드로 가릴 수 있으면 코드가 판정합니다. 휴리스틱 검사는
-  항상 휴리스틱이라고 표시합니다.
-- **난독화를 꿰뚫어 봄.** 판정 전에 출력을 정규화합니다: 전각 숫자, 자모, 한글 숫자(`공일공`),
-  폭 없는 문자, 불필요한 구분자.
-- seed로 **재현 가능**하고 **오프라인 우선**입니다. 텔레메트리도, 숨은 네트워크 호출도
-  없습니다. 로컬 모델(Ollama, vLLM)과 망분리 환경에서 동작합니다.
+```bash
+uv tool install haechi      # 또는: pip install haechi
+haechi --version
+```
+
+## 파일과 로그 검사
+
+```bash
+haechi scan-text -f chatbot-log.txt          # UTF-8 파일 검사
+cat transcript.txt | haechi scan-text --json # 표준 입력을 읽어 JSON 출력
+haechi scan-text --mode strict "..."         # 검증 숫자가 맞는 것만 보고
+haechi scan-text --no-normalise "..."        # 정규화 없이 원문만 검사
+```
+
+| 종료 코드 | 의미 |
+|---|---|
+| 0 | 탐지 없음 / 성공 |
+| 1 | 개인정보 발견 |
+| 2 | 사용법 또는 설정 오류 |
+| 3 | 이 버전에서 지원하지 않는 기능 |
+
+종료 코드 `1` 덕분에 `scan-text`를 CI 검사로 쓸 수 있습니다.
+
+```yaml
+- uses: astral-sh/setup-uv@v6
+- run: uvx haechi@0.0.1 scan-text -f transcripts/sample.txt
+```
 
 ## 다음으로
 
@@ -70,9 +83,3 @@ uvx haechi scan-text "고객 연락처는 010-0000-1234, 주민번호 구공일�
     개인정보보호법 등 규제 매핑은 결과를 이해하는 데 도움을 주려는 것입니다. 모든 매핑에는
     검토 상태(`draft` 또는 `reviewed`)와 출처가 붙습니다. 법적 준수를 보장하지 않으며, 준수
     여부는 전문가와 상의하세요.
-
----
-
-Apache-2.0 · [GitHub 소스](https://github.com/haechidev/haechi) ·
-[변경 내역](https://github.com/haechidev/haechi/blob/main/CHANGELOG.md) ·
-AI 에이전트용: [llms.txt](https://haechi.dev/llms.txt)

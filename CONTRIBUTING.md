@@ -22,22 +22,31 @@ uv run ruff format .          # format
 uv run haechi --help          # try the CLI
 ```
 
-### Documentation site
+### Website and documentation
 
-[haechi.dev](https://haechi.dev) is built with [Zensical](https://zensical.org) from `docs/en`
-(served at `/`) and `docs/ko` (served at `/ko/`). Zensical builds one language per project, so
-there are two configs: `zensical.toml` and `zensical.ko.toml`. Build the English site first,
-because it owns `site/` and a rebuild clears `site/ko`:
+[haechi.dev](https://haechi.dev) is one GitHub Pages site with four parts:
+
+| URL | Source |
+|---|---|
+| `/`, `/ko/` | `website/`: hand-written HTML and one CSS file. No framework, no build step, no external fonts, CDNs, analytics or trackers. |
+| `/docs/` | `docs/en`, built by [Zensical](https://zensical.org) with `zensical.toml` |
+| `/ko/docs/` | `docs/ko`, built with `zensical.ko.toml` (Zensical builds one language per project) |
+| `/llms.txt`, `/llms-full.txt` | generated from the docs by `scripts/build_site.py` |
+
+Build, check and preview everything at http://127.0.0.1:8000/:
 
 ```bash
-uv run --only-group docs zensical build --strict
-uv run --only-group docs zensical build --strict -f zensical.ko.toml
-uv run --no-project python scripts/build_llms_txt.py   # llms.txt, llms-full.txt; checks the nav
-uv run --only-group docs zensical serve                 # preview the English site locally
+uv run --only-group docs python scripts/build_site.py --build --serve
+uv run --no-project python scripts/build_site.py --check   # quick source check, no build
 ```
 
-When you add a page, add it to `docs/en` and `docs/ko` and to the `nav` of both configs.
-The build fails on broken links, and on pages missing from the nav.
+The build fails on Zensical warnings and broken links in the docs, on broken links, anchors or
+asset paths in the landing pages, on pages missing from either nav, and on a landing page over
+100 KB including what it loads. When you add a docs page, add it to `docs/en` and `docs/ko`
+and to the `nav` of both configs.
+
+The Open Graph images (`website/assets/og.png`, `og-ko.png`) are screenshots of
+`scripts/og/og.html` at 1200×630; see the comment at the top of that file.
 
 ## Ground rules
 

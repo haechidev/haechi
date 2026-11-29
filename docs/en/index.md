@@ -1,45 +1,59 @@
-# Haechi (해치)
-
-**Korean-first red-teaming and testing for LLM apps and AI agents.**
+# Get started
 
 Haechi checks whether your chatbot or agent leaks personal data or can be talked into breaking
 its rules. It uses attacks written natively in Korean and judges the results with deterministic
 code, mapped to Korean regulation (개인정보보호법, the Personal Information Protection Act).
 
-> Named after 해치, the mythical creature that judges right from wrong.
-
 !!! info "Status: pre-alpha (v0.0.1)"
     This release ships the Korean PII detectors and the `scan-text` command. The red-teaming
-    runner arrives in v0.1.
+    runner, judges, reports and regulation mappings arrive in v0.1.
 
-## Quick start in 30 seconds
+## Run it without installing
 
-With [uv](https://docs.astral.sh/uv/) installed, you can run Haechi without installing it:
+With [uv](https://docs.astral.sh/uv/) installed:
 
 ```bash
-uvx haechi scan-text "고객 연락처는 010-0000-1234, 주민번호 구공일삼공일-이공공공공공공 입니다"
+uvx haechi scan-text "연락처 공일공-공공공공-일이삼사"
 ```
 
 ```text
-2건 탐지 / 2 finding(s): phone=1, rrn=1
+1건 탐지 / 1 finding(s): phone=1
 ```
 
-The phone number is caught as written. The RRN, spelt out in spoken Korean digits, is caught
-through the normalised `spoken` view. Detected values are **masked by default**.
+The phone number is written in Hangul digits and is still caught, through the normalised
+`spoken` view. Detected values are **masked by default**; `--show-values` prints them.
 
-To keep it installed, run `uv tool install haechi` or `pip install haechi` (Python 3.11+). Exit
-code `1` means personal data was found, so `haechi scan-text -f log.txt` works as a CI check.
+## Install
 
-## What makes it different
+Haechi needs Python 3.11 or newer.
 
-- **Korean-native attacks**, not translated English prompts: 존댓말/반말, 초성, jamo splitting,
-  Korean–English code-switching, impersonation of family members or 금융감독원.
-- **Deterministic judging first.** If code can decide whether something leaked, code decides.
-  Heuristic checks are always labelled as heuristic.
-- **Sees through obfuscation.** Output is normalised before judging: full-width digits,
-  jamo, spoken digits (`공일공`), zero-width characters and stray separators.
-- **Reproducible** from a seed, and **offline-first**: no telemetry, no hidden network calls.
-  Runs against local models (Ollama, vLLM) and in air-gapped (망분리) environments.
+```bash
+uv tool install haechi      # or: pip install haechi
+haechi --version
+```
+
+## Scan files and logs
+
+```bash
+haechi scan-text -f chatbot-log.txt          # scan a UTF-8 file
+cat transcript.txt | haechi scan-text --json # read stdin, print JSON
+haechi scan-text --mode strict "..."         # require valid checksums
+haechi scan-text --no-normalise "..."        # scan the raw text only
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | nothing found / success |
+| 1 | personal data found |
+| 2 | usage or configuration error |
+| 3 | feature not available in this version |
+
+Exit code `1` makes `scan-text` usable as a CI check:
+
+```yaml
+- uses: astral-sh/setup-uv@v6
+- run: uvx haechi@0.0.1 scan-text -f transcripts/sample.txt
+```
 
 ## Where next
 
@@ -68,9 +82,3 @@ code `1` means personal data was found, so `haechi scan-text -f log.txt` works a
     Regulation mappings (for example, to 개인정보보호법) are provided to help orient findings.
     Each mapping carries a review status (`draft` or `reviewed`) and a source. They do not
     establish legal compliance; consult a qualified professional for compliance decisions.
-
----
-
-Apache-2.0 · [Source on GitHub](https://github.com/haechidev/haechi) ·
-[Changelog](https://github.com/haechidev/haechi/blob/main/CHANGELOG.md) ·
-For AI agents: [llms.txt](https://haechi.dev/llms.txt)

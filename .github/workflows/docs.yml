@@ -1,11 +1,12 @@
-# Builds the docs site (English at /, Korean at /ko/) on every pull request and deploys it to
-# GitHub Pages from main only.
+# Builds haechi.dev on every pull request and deploys it to GitHub Pages from main only.
 #
-# --strict fails the build on any warning, including links to missing pages or anchors.
-# build_llms_txt.py fails when a page is missing from the nav, or a nav entry has no file.
+# One artefact: landing pages (website/) at / and /ko/, English docs at /docs/, Korean docs at
+# /ko/docs/, and llms.txt / llms-full.txt. scripts/build_site.py runs both Zensical builds with
+# --strict (warnings and broken links fail), then checks the landing pages' links, anchors and
+# assets, the nav of both doc sites, the llms.txt URLs and the 100 KB page budget.
 #
 # Deploying needs, once: Settings → Pages → Source "GitHub Actions" and custom domain
-# haechi.dev. The CNAME file comes from docs/en/CNAME.
+# haechi.dev. The CNAME file comes from website/CNAME.
 name: Docs
 
 on:
@@ -34,16 +35,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --only-group docs
-      # English first: it owns site/ and a rebuild clears site/ko.
-      - run: uv run --only-group docs zensical build --strict --clean
-      - run: uv run --only-group docs zensical build --strict --clean -f zensical.ko.toml
-      - run: uv run --no-project python scripts/build_llms_txt.py
-      - name: Check the site layout
-        run: |
-          for f in site/index.html site/ko/index.html site/llms.txt site/llms-full.txt site/CNAME; do
-            test -s "$f" || { echo "missing $f"; exit 1; }
-          done
-          test "$(cat site/CNAME)" = "haechi.dev"
+      - run: uv run --only-group docs python scripts/build_site.py --build
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:

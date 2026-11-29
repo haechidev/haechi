@@ -1,25 +1,23 @@
-# English documentation site, served at https://haechi.dev/.
-# The Korean site (zensical.ko.toml) is built separately into site/ko/: Zensical builds one
-# language per project. Keep the two files in step; scripts/build_llms_txt.py checks that
-# every page in docs/en and docs/ko is listed in its nav.
+# English docs, served at https://haechi.dev/docs/. The landing pages (website/) sit at / and
+# /ko/, and the Korean docs (zensical.ko.toml) at /ko/docs/. Zensical builds one language per
+# project, so each language has its own config; keep the two in step.
 #
-#   uv run --only-group docs zensical build --strict
-#   uv run --only-group docs zensical build --strict -f zensical.ko.toml
-#   uv run --no-project python scripts/build_llms_txt.py
+# Build and preview everything (landing pages, both doc sites, llms.txt) with:
+#   uv run --only-group docs python scripts/build_site.py --build --serve
 
 [project]
 site_name = "Haechi"
 site_description = "Korean-first red-teaming and testing for LLM apps and AI agents, mapped to Korean regulation."
-site_url = "https://haechi.dev/"
+site_url = "https://haechi.dev/docs/"
 site_author = "Haechi contributors"
 copyright = "Copyright &copy; Haechi contributors · Apache-2.0 · Not legal advice"
 repo_url = "https://github.com/haechidev/haechi"
 repo_name = "haechidev/haechi"
 docs_dir = "docs/en"
-site_dir = "site"
+site_dir = "site/docs"
 
 nav = [
-  { "Home" = "index.md" },
+  { "Get started" = "index.md" },
   { "Guide" = [
     { "Targets" = "targets.md" },
     { "Plugins and packs" = "packs.md" },
@@ -36,11 +34,15 @@ nav = [
 language = "en"
 # System fonts: no requests to a font CDN, and Hangul renders with the reader's own fonts.
 font = false
+# The landing page owns the logo and favicon; the logo links back to it (extra.homepage).
+logo = "/assets/haechi.svg"
+favicon = "/assets/haechi.svg"
 features = [
   "content.code.copy",
   "navigation.footer",
   "navigation.indexes",
   "navigation.sections",
+  "navigation.tabs",
   "navigation.top",
   "search.highlight",
 ]
@@ -57,14 +59,17 @@ scheme = "slate"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to light mode"
 
+[project.extra]
+homepage = "/"
+
 [[project.extra.alternate]]
 name = "English"
-link = "/"
+link = "/docs/"
 lang = "en"
 
 [[project.extra.alternate]]
 name = "한국어"
-link = "/ko/"
+link = "/ko/docs/"
 lang = "ko"
 
 [project.markdown_extensions]
