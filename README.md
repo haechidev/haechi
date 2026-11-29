@@ -149,6 +149,10 @@ PrivacyLens and KDPII, with no code dependency on any of them. See
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md).
 
+## Acknowledgements
+
+Haechi is developed with the help of Claude Code.
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
