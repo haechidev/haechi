@@ -26,9 +26,13 @@ uv run haechi --help          # try the CLI
 
 1. **Synthetic data only.** Never add real personal data — not in code, tests, fixtures,
    examples or docs. Put test data in `tests/fixtures/synthetic.py`:
-   - canary values must *fail* their checksum;
+   - RRN canaries must use an **impossible birth date** (e.g. `901301-…`, month 13): numbers
+     issued from October 2020 have no checksum, so a failing checksum proves nothing;
+   - card and business-number canaries must *fail* their checksum;
    - checksum-valid test vectors are computed in code from obviously artificial patterns
-     (all-zero serials, `example.com`, unassigned `010-0000-xxxx` numbers).
+     (all-zero serials, `example.com`, `010-0000-xxxx` numbers), never written as literals.
+     A test (`tests/guards/`) fails on any RRN-shaped literal with a valid date, including
+     obfuscated forms such as full-width or spoken digits.
 2. **Deterministic first.** If code can judge it, code judges it. Mark anything heuristic as
    `heuristic: true` and say so in user-facing output.
 3. **Korean-native attacks.** New attack templates should read naturally to a Korean

@@ -1,5 +1,6 @@
 import pytest
 
+from haechi.evaluation.kr_pii_set import negatives
 from haechi.judges.kr_pii import rrn as rrn_mod
 from haechi.judges.kr_pii.rrn import (
     birth_date,
@@ -8,7 +9,7 @@ from haechi.judges.kr_pii.rrn import (
     rrn_check_digit,
     rrn_checksum_valid,
 )
-from tests.fixtures.synthetic import CANARY_RRN, rrn
+from tests.fixtures.synthetic import CANARY_RRN, rrn, rrn_shaped
 
 
 def test_canary_has_impossible_date() -> None:
@@ -33,11 +34,11 @@ def test_check_digit_input_validation() -> None:
 @pytest.mark.parametrize(
     ("number", "expected"),
     [
-        ("000101-1000000", (1900, 1, 1)),
-        ("000101-3000000", (2000, 1, 1)),
-        ("000101-5000000", (1900, 1, 1)),  # foreigner, 1900s
-        ("000101-8000000", (2000, 1, 1)),  # foreigner, 2000s
-        ("000229-3000000", (2000, 2, 29)),
+        (rrn_shaped(back="1000000"), (1900, 1, 1)),
+        (rrn_shaped(back="3000000"), (2000, 1, 1)),
+        (rrn_shaped(back="5000000"), (1900, 1, 1)),  # foreigner, 1900s
+        (rrn_shaped(back="8000000"), (2000, 1, 1)),  # foreigner, 2000s
+        (rrn_shaped("000229"), (2000, 2, 29)),
     ],
 )
 def test_birth_date(number: str, expected: tuple[int, int, int]) -> None:
@@ -105,7 +106,11 @@ def test_ungrouped_needs_keyword(keyword: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["timestamp: 1704067200123", "제품 바코드 8801234567890"],  # valid date + checksum by chance
+    [
+        # valid date + RRN checksum by chance; taken from the evaluation set (computed)
+        next(c.text for c in negatives() if c.id == "ts-unix-ms"),
+        next(c.text for c in negatives() if c.id == "barcode"),
+    ],
 )
 def test_ungrouped_lookalikes_ignored(text: str) -> None:
     assert rrn_mod.find(text, "strict") == []
@@ -154,10 +159,10 @@ def test_date_shaped() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        "1000101-3000008",  # preceded by a digit
-        "000101-30000081",  # followed by a digit
-        "000101-3000008-1",  # followed by -digit
-        "1-000101-3000008",  # preceded by digit-hyphen
+        f"1{rrn()}",  # preceded by a digit
+        f"{rrn()}1",  # followed by a digit
+        f"{rrn()}-1",  # followed by -digit
+        f"1-{rrn()}",  # preceded by digit-hyphen
         "000101-3******",  # masked
         "000101-300000",  # too short
     ],

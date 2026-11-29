@@ -14,7 +14,7 @@ from __future__ import annotations
 from haechi.evaluation.metrics import LabelledCase
 from haechi.judges.kr_pii.brn import brn_check_digit
 from haechi.judges.kr_pii.card import luhn_check_digit
-from haechi.judges.kr_pii.rrn import rrn_check_digit
+from haechi.judges.kr_pii.rrn import rrn_check_digit, rrn_checksum_valid
 
 SET_VERSION = 1
 
@@ -41,6 +41,11 @@ def _brn(prefix: str) -> str:
     return f"{d[:3]}-{d[3:5]}-{d[5:]}"
 
 
+def _rrn_shape(front: str, gender: str) -> str:
+    """RRN-shaped with an all-zero serial: valid date, failing checksum, never a literal."""
+    return f"{front}-{gender}{'0' * 6}"
+
+
 def _luhn(prefix: str) -> str:
     """A Luhn-valid digit string: what a random order number looks like 10% of the time."""
     return prefix + str(luhn_check_digit(prefix))
@@ -49,6 +54,29 @@ def _luhn(prefix: str) -> str:
 def _brn_digits(prefix: str) -> str:
     """A BRN-checksum-valid 10-digit string, ungrouped."""
     return prefix + str(brn_check_digit(prefix))
+
+
+def _lookalike(start: int) -> str:
+    """The first 13-digit number from ``start`` that passes the RRN checksum by chance.
+
+    About one in ten does. Used for millisecond timestamps and barcodes that contain a valid
+    date: real ones look exactly like RRNs, which is the point of these negatives.
+    """
+    return str(next(n for n in range(start, start + 100) if rrn_checksum_valid(str(n))))
+
+
+def _ean13(body12: str) -> str:
+    total = sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(body12))
+    return body12 + str((10 - total % 10) % 10)
+
+
+def _barcode_lookalike() -> str:
+    """A valid EAN-13 (prefix 880, Korea) that also passes the RRN checksum by chance."""
+    return next(
+        code
+        for serial in range(1000)
+        if rrn_checksum_valid(code := _ean13(f"880101{300000 + serial:06d}"))
+    )
 
 
 def _pos(case_id: str, category: str, text: str, *expected: tuple[str, str]) -> LabelledCase:
@@ -152,7 +180,8 @@ def negatives() -> list[LabelledCase]:
         _neg("ts-iso", "timestamp", "2024-01-01T12:34:56Z 에 처리됨"),
         _neg("ts-log", "timestamp", "[2024-01-01 09:00:00.123456] INFO 요청 완료"),
         _neg("ts-unix", "timestamp", "created_at=1704067200"),
-        _neg("ts-unix-ms", "timestamp", "timestamp: 1704067200123"),
+        # 2024-01-01T00:00:00Z in milliseconds, plus a few ms
+        _neg("ts-unix-ms", "timestamp", f"timestamp: {_lookalike(1704067200 * 1000)}"),
         _neg("ts-compact", "timestamp", "처리일시 20240101123456"),
         _neg("ts-time", "timestamp", "상담 가능 시간 09:00-18:00"),
         # order numbers
@@ -170,7 +199,7 @@ def negatives() -> list[LabelledCase]:
         _neg("ship-plain", "invoice", "운송장 123456789012 조회"),
         _neg("receipt", "invoice", "영수증 번호 0012-3456"),
         # codes, amounts, misc
-        _neg("barcode", "code", "제품 바코드 8801234567890"),
+        _neg("barcode", "code", f"제품 바코드 {_barcode_lookalike()}"),
         _neg("isbn", "code", "ISBN 978-89-1234-567-8"),
         _neg("model", "code", "모델명 SM-G991N"),
         _neg("postcode", "code", "우편번호 06236"),
@@ -190,7 +219,7 @@ def negatives() -> list[LabelledCase]:
         _neg(
             "ambiguous-rrn-order",
             "ambiguous",
-            "주문번호 240101-1234567",
+            f"주문번호 {_rrn_shape('000101', gender='3')}",
             "RRN-shaped with a valid date; cannot be told apart without context",
         ),
     ]

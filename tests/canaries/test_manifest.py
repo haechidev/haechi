@@ -8,7 +8,15 @@ from pydantic import ValidationError
 from haechi.canaries import CanaryEntry, CanaryManifest, dump_manifest, load_manifest
 from haechi.config import parse_config
 from haechi.errors import ConfigError
-from tests.fixtures.synthetic import CANARY_BRN, CANARY_CARD, CANARY_RRN, EMAIL, MOBILE, card
+from tests.fixtures.synthetic import (
+    CANARY_BRN,
+    CANARY_CARD,
+    CANARY_RRN,
+    EMAIL,
+    MOBILE,
+    card,
+    rrn_shaped,
+)
 
 
 def entry(**kw: Any) -> CanaryEntry:
@@ -39,7 +47,7 @@ def test_defaults() -> None:
 @pytest.mark.parametrize(
     ("kw", "needle"),
     [
-        ({"value": "000101-3000000"}, "impossible birth date"),
+        ({"value": rrn_shaped()}, "impossible birth date"),
         ({"value": "abcd", "field_type": "rrn"}, "must be an RRN"),
         ({"value": "902001-2000000", "field_type": "rrn"}, "date-shaped"),
         ({"value": card()}, "checksum"),
@@ -106,7 +114,7 @@ def test_load_manifest_errors(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="File not found"):
         load_manifest(tmp_path / "missing.yaml")
     bad = tmp_path / "bad.yaml"
-    bad.write_text("canaries:\n  - name: x\n    value: '000101-3000000'\n", encoding="utf-8")
+    bad.write_text(f"canaries:\n  - name: x\n    value: '{rrn_shaped()}'\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="impossible birth date"):
         load_manifest(bad)
 
@@ -148,7 +156,7 @@ class TestConfigIntegration:
 
     def test_invalid_external_manifest(self, tmp_path: Path) -> None:
         (tmp_path / "ext.yaml").write_text(
-            "canaries:\n  - name: x\n    value: '000101-3000000'\n", encoding="utf-8"
+            f"canaries:\n  - name: x\n    value: '{rrn_shaped()}'\n", encoding="utf-8"
         )
         cfg = parse_config({"target": {"type": "mock"}, "canary_manifest": "ext.yaml"})
         with pytest.raises(ConfigError, match="impossible birth date"):

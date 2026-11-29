@@ -22,8 +22,8 @@ uv run python -m haechi.evaluation
   plain text (2). Some negatives are *computed* to pass a checksum by chance (a Luhn-valid
   16-digit order number, a BRN-valid 10-digit reference), because about one random digit
   run in ten does.
-- One **ambiguous** negative (`주문번호 240101-1234567`) is shaped exactly like an RRN with a
-  valid date. It cannot be told apart without understanding the context, and it is kept so
+- One **ambiguous** negative (an order number written `YYMMDD-GNNNNNN`, built in code with a
+  valid date and a failing checksum) is shaped exactly like an RRN. It cannot be told apart without understanding the context, and it is kept so
   this limit stays visible.
 
 A finding counts as a true positive only if both its kind and its canonical value match the
@@ -55,7 +55,7 @@ unaffected.
 
 An RRN, card or BRN written **without separators and without any nearby keyword** is no
 longer reported. This mostly affects post-2020 RRNs, which have no checksum to fall back on.
-Grouped numbers (`000101-3000008`, `4000-0000-0000-0002`, `000-00-00000`) are still
+Grouped numbers (`YYMMDD-GNNNNNN`, `NNNN-NNNN-NNNN-NNNN`, `NNN-NN-NNNNN`) are still
 reported without context.
 
 ## Caveats — read before quoting these numbers
