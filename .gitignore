@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# Haechi runtime artefacts
+.haechi/
+haechi-results/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

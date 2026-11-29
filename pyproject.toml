@@ -1,0 +1,84 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "haechi"
+dynamic = ["version"]
+description = "Korean-first red-teaming and testing for LLM apps and AI agents, mapped to Korean regulation."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11"
+authors = [{ name = "Haechi contributors" }]
+keywords = ["llm", "red-teaming", "security", "korean", "pii", "privacy", "testing"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Natural Language :: Korean",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+dependencies = [
+    "typer>=0.12",
+    "rich>=13.7",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+]
+
+[project.urls]
+Homepage = "https://haechi.dev"
+Repository = "https://github.com/haechidev/haechi"
+Issues = "https://github.com/haechidev/haechi/issues"
+Changelog = "https://github.com/haechidev/haechi/blob/main/CHANGELOG.md"
+
+[project.scripts]
+haechi = "haechi.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "hypothesis>=6.100",
+    "ruff>=0.6",
+    "pre-commit>=3.7",
+]
+
+[tool.hatch.version]
+path = "src/haechi/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/haechi"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/haechi", "tests", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C4", "PT"]
+# Korean text legitimately contains characters Ruff flags as ambiguous.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["haechi"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
