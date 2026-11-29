@@ -38,6 +38,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://haechi.dev"
+Documentation = "https://haechi.dev"
 Repository = "https://github.com/haechidev/haechi"
 Issues = "https://github.com/haechidev/haechi/issues"
 Changelog = "https://github.com/haechidev/haechi/blob/main/CHANGELOG.md"
