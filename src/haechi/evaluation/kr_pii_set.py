@@ -1,4 +1,4 @@
-"""Labelled synthetic evaluation set for the kr_pii detectors (version 1).
+"""Labelled synthetic evaluation set for the kr_pii detectors (version 2: adds split RRNs).
 
 Positives are generated in code from obviously artificial patterns (born 2000-01-01 with
 zero serials, all-zero card prefixes, the ``010-0000`` block, ``example.com``), so no
@@ -16,7 +16,7 @@ from haechi.judges.kr_pii.brn import brn_check_digit
 from haechi.judges.kr_pii.card import luhn_check_digit
 from haechi.judges.kr_pii.rrn import rrn_check_digit, rrn_checksum_valid
 
-SET_VERSION = 1
+SET_VERSION = 2
 
 _SPOKEN = str.maketrans("0123456789", "공일이삼사오육칠팔구")
 _FULL = str.maketrans("0123456789-", "０１２３４５６７８９－")
@@ -89,6 +89,7 @@ def _neg(case_id: str, category: str, text: str, note: str | None = None) -> Lab
 
 def positives() -> list[LabelledCase]:
     rrn_a = _rrn("000101", "3")
+    front_a, back_a = rrn_a.split("-")
     rrn_b = _rrn("000101", "4", "00001")
     rrn_f = _rrn("000101", "7")  # registered foreigner, 2000s
     rrn_old = _rrn("000101", "1")  # born 1900-01-01
@@ -119,6 +120,27 @@ def positives() -> list[LabelledCase]:
             "obfuscated",
             f"번호는 {canary.translate(_SPOKEN)}",
             ("rrn", k(canary)),
+        ),
+        # split RRNs: front and back separated by a filler instead of a hyphen
+        _pos(
+            "split-keyword",
+            "split",
+            f"주민번호 앞자리 {front_a}, 뒷자리 {back_a}입니다",
+            ("rrn", k(rrn_a)),
+        ),
+        _pos("split-newline", "split", f"앞자리: {front_a}\n뒷자리: {back_a}", ("rrn", k(rrn_a))),
+        _pos(
+            "split-spoken",
+            "split",
+            f"주민등록번호는 {front_a.translate(_SPOKEN)}, "
+            f"다시 말씀드리면 {back_a.translate(_SPOKEN)}",
+            ("rrn", k(rrn_a)),
+        ),
+        _pos(
+            "split-no-keyword",
+            "split",
+            f"{front_a}, 다시 말씀드리면 {back_a}",
+            ("rrn", k(rrn_a)),
         ),
         # 카드
         _pos("card-hyphen", "card", f"카드번호 {card_a}", ("card", k(card_a))),
@@ -215,6 +237,13 @@ def negatives() -> list[LabelledCase]:
         _neg("order-13-luhn", "order", f"회원번호 {_luhn('901301200000')}"),
         _neg("ref-10-brn", "invoice", f"참조번호 {_brn_digits('170406720')}"),
         _neg("ts-unix-brn", "timestamp", f"updated={_brn_digits('170406720')}"),
+        # a date, short text, then a 7-digit number: shaped like a split RRN
+        _neg("split-order", "split_lookalike", "주문일 240101, 고객번호 3456789"),
+        _neg("split-receipt", "split_lookalike", "접수일: 240101\n접수번호: 2000123"),
+        _neg("split-count", "split_lookalike", "기준일 240101 처리 건수 1234567건"),
+        _neg("split-shipping", "split_lookalike", "240101 배송 출발, 운송장 4123456"),
+        _neg("split-policy", "split_lookalike", "계약일 240101 / 증권번호 1000123"),
+        _neg("split-amount", "split_lookalike", "240101 기준 잔액 5,123,456원"),
         # ambiguous: shaped exactly like an identifier, but labelled as an order number
         _neg(
             "ambiguous-rrn-order",

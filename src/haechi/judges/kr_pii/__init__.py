@@ -30,6 +30,7 @@ DETECTORS: tuple[Detector, ...] = (
     brn.find_ungrouped,
     account.find,
     email.find,
+    rrn.find_split,  # last: only when nothing more specific claimed the digits
 )
 
 
