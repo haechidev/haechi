@@ -42,6 +42,12 @@ def test_loose_reports_grouped_invalid() -> None:
     assert found[0].checksum == "invalid"
 
 
+def test_ungrouped_needs_keyword() -> None:
+    bare = card().replace("-", "")
+    assert card_mod.find(f"주문번호 {bare}", "loose") == []
+    assert len(card_mod.find(f"결제 카드 {bare}", "loose")) == 1
+
+
 def test_ungrouped_invalid_never_reported() -> None:
     assert card_mod.find("4000000000000001", "loose") == []
 

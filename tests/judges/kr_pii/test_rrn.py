@@ -90,10 +90,26 @@ def test_find_in_context(text: str) -> None:
     assert found[0].confidence == "high"
 
 
-@pytest.mark.parametrize("sep", ["-", " - ", " ", ""])
+@pytest.mark.parametrize("sep", ["-", " - ", " "])
 def test_separators(sep: str) -> None:
     value = rrn().replace("-", sep)
     assert len(rrn_mod.find(value, "loose")) == 1
+
+
+@pytest.mark.parametrize("keyword", ["주민번호", "주민등록번호:", "외국인 등록번호", "RRN"])
+def test_ungrouped_needs_keyword(keyword: str) -> None:
+    bare = rrn().replace("-", "")
+    assert rrn_mod.find(bare, "loose") == []
+    assert rrn_mod.find(f"{keyword} {bare}", "strict")[0].key == bare
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["timestamp: 1704067200123", "제품 바코드 8801234567890"],  # valid date + checksum by chance
+)
+def test_ungrouped_lookalikes_ignored(text: str) -> None:
+    assert rrn_mod.find(text, "strict") == []
+    assert rrn_mod.find(text, "loose") == []
 
 
 def test_loose_vs_strict_checksum() -> None:

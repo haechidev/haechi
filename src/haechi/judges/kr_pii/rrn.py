@@ -11,6 +11,11 @@ anyone, which is why Haechi requires them for RRN canaries. ``loose`` mode still
 (confidence ``low``) when they are written in RRN form with a separator and the first six
 digits are date-shaped (month 00–19, day 00–39); ungrouped 13-digit runs with impossible dates
 are ignored to avoid false positives on order numbers and timestamps.
+
+An **ungrouped** 13-digit run (no separator) is only reported when an RRN keyword (주민,
+주민등록, 외국인등록, 등록번호, RRN, …) appears nearby: millisecond Unix timestamps and EAN-13
+barcodes often contain a valid date and even pass the checksum by chance. Post-2020 numbers
+written without a separator *and* without context are therefore missed by design.
 """
 
 from __future__ import annotations
@@ -25,8 +30,11 @@ from haechi.judges.kr_pii.model import (
     Kind,
     Mode,
     digits_only,
+    keyword_near,
     mask_digits,
 )
+
+RRN_KEYWORDS = re.compile(r"주민|등록번호|외국인\s*등록|생년월일|RRN|resident", re.IGNORECASE)
 
 _WEIGHTS = (2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5)
 _PATTERN = re.compile(NUM_START + r"(?P<front>\d{6})(?P<sep> ?-? ?)(?P<back>[1-8]\d{6})" + NUM_END)
@@ -106,6 +114,8 @@ def find(text: str, mode: Mode) -> list[Finding]:
             if mode == "loose" and m.group("sep") and has_impossible_birth_date(value):
                 out.append(_impossible_date_finding(m))
             continue
+        if not m.group("sep") and not keyword_near(text, m.start(), m.end(), RRN_KEYWORDS):
+            continue  # ungrouped 13 digits without context: timestamps, barcodes, order numbers
         valid = rrn_checksum_valid(value)
         if mode == "strict" and not valid:
             continue

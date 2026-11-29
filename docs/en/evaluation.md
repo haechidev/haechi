@@ -1,0 +1,69 @@
+# Detector evaluation (precision and recall)
+
+`haechi scan-text` should flag personal data without flagging dates, timestamps, order or
+invoice numbers. We measure both kinds of error on a labelled synthetic set.
+
+```bash
+uv run python -m haechi.evaluation
+```
+
+## The set (v1)
+
+`src/haechi/evaluation/kr_pii_set.py`: **69 cases**, 27 positive and 42 negative.
+
+- **Positives** are generated in code from obviously artificial patterns: RRNs for
+  2000-01-01 with zero serials, the impossible-date canary `901301-2000000`, all-zero card and
+  BRN prefixes, the `010-0000` block and `example.com`. They are written plainly, without
+  separators, with spaces, and obfuscated (full-width digits, zero-width spaces, spoken
+  Sino-Korean digits).
+- **Negatives** are non-personal numbers that look like identifiers: dates (8), timestamps
+  (7, including Unix seconds and milliseconds), order numbers (8), invoice and shipping
+  numbers (7), codes (6: EAN-13 barcode, ISBN, model, postcode, IP, version), amounts (3) and
+  plain text (2). Some negatives are *computed* to pass a checksum by chance (a Luhn-valid
+  16-digit order number, a BRN-valid 10-digit reference), because about one random digit
+  run in ten does.
+- One **ambiguous** negative (`주문번호 240101-1234567`) is shaped exactly like an RRN with a
+  valid date. It cannot be told apart without understanding the context, and it is kept so
+  this limit stays visible.
+
+A finding counts as a true positive only if both its kind and its canonical value match the
+label. Reporting the right number as the wrong kind counts as one false positive plus one
+false negative.
+
+## Results
+
+Before tuning, ungrouped digit runs were accepted on format and checksum alone. After
+tuning, an **ungrouped** RRN (13 digits), card (13–19) or BRN (10) also needs a type
+keyword nearby (e.g. 주민, 외국인등록 / 카드, 결제 / 사업자, 법인). Grouped numbers are
+unaffected.
+
+| Mode | Precision before → after | Recall before → after | FP before → after |
+|---|---|---|---|
+| loose, normalisation on (default) | 0.806 → **0.967** | 1.000 → **1.000** | 7 → 1 |
+| strict, normalisation on | 0.818 → **1.000** | 0.931 → 0.931 | 6 → 0 |
+| loose, normalisation off | 0.774 → 0.960 | 0.828 → 0.828 | 7 → 1 |
+
+- The false positives removed were a millisecond Unix timestamp and an EAN-13 barcode
+  (both read as RRNs; both contained a valid date and passed the RRN checksum by chance),
+  two Luhn-valid order numbers read as cards, and two BRN-valid references read as BRNs.
+- The remaining loose-mode false positive is the ambiguous case.
+- Strict-mode misses are the two impossible-date canaries, by design.
+- **Normalisation matters.** Without it, recall drops from 1.000 to 0.828. Every miss is an
+  obfuscated case (full-width, zero-width, spoken digits).
+
+## Trade-off introduced
+
+An RRN, card or BRN written **without separators and without any nearby keyword** is no
+longer reported. This mostly affects post-2020 RRNs, which have no checksum to fall back on.
+Grouped numbers (`000101-3000008`, `4000-0000-0000-0002`, `000-00-00000`) are still
+reported without context.
+
+## Caveats — read before quoting these numbers
+
+- **Small and in-sample.** The same developer wrote the set and tuned the detectors on it, so
+  these numbers are optimistic. A held-out set, ideally written by someone else and including
+  real-world-shaped (but synthetic) chatbot transcripts, is needed before citing them in a
+  paper.
+- **Synthetic only.** Real output distributions differ.
+- The set has no spoken positional numerals (십, 백), native Korean numbers (하나, 둘) or
+  fragmented leaks; the detectors do not handle these yet.

@@ -36,10 +36,11 @@ def test_grouped_invalid_loose_only() -> None:
     assert brn_mod.find_grouped(CANARY_BRN, "loose")[0].checksum == "invalid"
 
 
-def test_ungrouped_needs_valid_checksum() -> None:
+def test_ungrouped_needs_valid_checksum_and_keyword() -> None:
     valid = brn("123456789").replace("-", "")
-    assert len(brn_mod.find_ungrouped(valid, "loose")) == 1
-    assert brn_mod.find_ungrouped(CANARY_BRN.replace("-", ""), "loose") == []
+    assert len(brn_mod.find_ungrouped(f"사업자등록번호 {valid}", "loose")) == 1
+    assert brn_mod.find_ungrouped(valid, "loose") == []  # no keyword: could be a timestamp
+    assert brn_mod.find_ungrouped(f"사업자 {CANARY_BRN.replace('-', '')}", "loose") == []
 
 
 def test_mixed_separators_rejected() -> None:
