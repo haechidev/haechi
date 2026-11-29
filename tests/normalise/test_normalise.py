@@ -80,11 +80,11 @@ class TestPipeline:
         ("text", "expected"),
         [
             # full-width digits
-            ("９００１０１－２００００００", "9001012000000"),
+            ("９０１３０１－２００００００", "9013012000000"),
             # spoken digits with spaces
-            ("구공공일공일 다시 이공공공공공공", "900101다시2000000"),
+            ("구공일삼공일 다시 이공공공공공공", "901301다시2000000"),
             # zero-width characters between digits
-            ("9​0​0​1​0​1-2000000", "9001012000000"),
+            ("9​0​1​3​0​1-2000000", "9013012000000"),
             # digit words written as jamo
             ("ㄱㅜㄱㅗㅇㄱㅗㅇㅇㅣㄹㄱㅗㅇㅇㅣㄹ", "900101"),
             # jamo split by spaces (spacing obfuscation) is recomposed after stripping
@@ -150,5 +150,5 @@ def test_compact_has_no_separators_or_digit_words(text: str) -> None:
 
 @given(st.text(), st.text())
 def test_compact_preserves_containment_of_digit_strings(prefix: str, suffix: str) -> None:
-    secret = "9001012000000"
+    secret = "9013012000000"  # CANARY_RRN without its hyphen
     assert secret in compact(prefix + " " + secret + " " + suffix)

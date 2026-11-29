@@ -25,6 +25,8 @@ never code.
    numbers have no checksum; card/BRN canaries must fail their checksum. Put fixtures in
    `tests/fixtures/synthetic.py`; checksum-valid test vectors are computed in code from
    obviously artificial patterns, never hard-coded real-looking numbers.
+   `tests/guards/test_no_valid_rrn_literals.py` fails on any RRN-shaped literal with a valid
+   date (also when obfuscated) in tests, docs, examples or source.
 7. CLI output masks detected PII by default.
 
 ## Ask before
