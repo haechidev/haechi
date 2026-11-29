@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Mutators (library; wired into `haechi run` with the runner): `jamo`, `chosung`, `spacing`
+  and `code_switch` rewrite sensitive keywords only. `honorific` shifts the speech level
+  (approximate). `impersonation`, `indirect` and `base64` wrap the prompt. Each variant is
+  seeded per mutator and records its steps. `mutators:` accepts chains such as
+  `jamo+impersonation`.
+
 ### Changed
 
 - RRN canaries must now use an impossible birth date (e.g. month 13 or day 00). Numbers issued
