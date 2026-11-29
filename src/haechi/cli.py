@@ -1,17 +1,51 @@
-"""Command-line interface for Haechi."""
+"""Command-line interface for Haechi.
+
+Exit codes: 0 success / nothing found · 1 findings or gate failure ·
+2 usage or configuration error · 3 feature not yet available.
+"""
 
 from __future__ import annotations
 
+import json
+import sys
+from collections import Counter
+from enum import StrEnum
+from pathlib import Path
+
 import typer
+from rich.console import Console
+from rich.markup import escape
+from rich.table import Table
 
 from haechi import __version__
+from haechi.config import load_config, sample_config
+from haechi.errors import HaechiError, InputError
+from haechi.judges.kr_pii import Finding, scan
+
+EXIT_OK = 0
+EXIT_FINDINGS = 1
+EXIT_USAGE = 2
+EXIT_NOT_IMPLEMENTED = 3
 
 app = typer.Typer(
     name="haechi",
     help="Korean-first red-teaming and testing for LLM apps. / 한국어 중심 LLM 레드팀 테스트 도구.",
     no_args_is_help=True,
     add_completion=False,
+    rich_markup_mode=None,
 )
+out = Console(highlight=False, soft_wrap=True)
+err = Console(stderr=True, highlight=False, soft_wrap=True)
+
+
+class ScanMode(StrEnum):
+    loose = "loose"
+    strict = "strict"
+
+
+def _fail(e: HaechiError) -> typer.Exit:
+    err.print(f"[red]오류 / Error[/red]\n{escape(str(e))}")
+    return typer.Exit(e.exit_code)
 
 
 def _version_callback(value: bool) -> None:
@@ -32,6 +66,171 @@ def _root(
     ),
 ) -> None:
     """Haechi (해치)."""
+
+
+# --- scan-text --------------------------------------------------------------------------
+
+
+def _read_input(text: str | None, file: Path | None) -> str:
+    if text is not None and file is not None:
+        raise InputError(
+            "TEXT와 --file 중 하나만 지정하세요.", "Give either TEXT or --file, not both."
+        )
+    if file is not None:
+        try:
+            return file.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raise InputError(f"파일이 없습니다: {file}", f"File not found: {file}") from None
+        except (OSError, UnicodeDecodeError) as e:
+            raise InputError(
+                f"파일을 UTF-8로 읽을 수 없습니다: {file} ({e})",
+                f"Cannot read file as UTF-8: {file} ({e})",
+            ) from e
+    if text is not None and text != "-":
+        return text
+    if text == "-" or not sys.stdin.isatty():
+        return sys.stdin.read()
+    raise InputError(
+        "검사할 텍스트를 인자, --file 또는 표준입력으로 주세요.",
+        "Provide text to scan as an argument, with --file, or on stdin.",
+    )
+
+
+def _findings_table(findings: list[Finding], show_values: bool) -> Table:
+    table = Table(show_lines=False)
+    table.add_column("#", justify="right")
+    table.add_column("유형 / Kind", min_width=14)
+    table.add_column("값 / Value", no_wrap=True, overflow="ignore", min_width=13)
+    table.add_column("검증 / Checksum")
+    table.add_column("뷰 / View")
+    table.add_column("신뢰도 / Confidence")
+    for i, f in enumerate(findings, 1):
+        kind = f"{f.kind.label_ko} ({f.kind.value})"
+        if f.heuristic:
+            kind += " [heuristic]"
+        table.add_row(
+            str(i),
+            escape(kind),
+            escape(f.value if show_values else f.masked),
+            f.checksum,
+            f.view,
+            f.confidence,
+        )
+    return table
+
+
+@app.command("scan-text")
+def scan_text(
+    text: str | None = typer.Argument(
+        None, help="Text to scan; '-' or omitted reads stdin. / 검사할 텍스트 ('-'는 표준입력)."
+    ),
+    file: Path | None = typer.Option(
+        None, "--file", "-f", help="Read text from a UTF-8 file. / UTF-8 파일에서 읽기."
+    ),
+    mode: ScanMode = typer.Option(
+        ScanMode.loose,
+        "--mode",
+        help="loose: report checksum-invalid numbers too (post-2020 RRNs have no checksum). "
+        "strict: require valid checksums.",
+    ),
+    normalise: bool = typer.Option(
+        True,
+        "--normalise/--no-normalise",
+        help="Also scan normalised views (full-width, jamo, spoken digits). / 정규화 뷰도 검사.",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Print JSON. / JSON으로 출력."),
+    show_values: bool = typer.Option(
+        False,
+        "--show-values",
+        help="Print unmasked values. Use with care. / 마스킹하지 않은 값 출력 (주의).",
+    ),
+) -> None:
+    """Scan text for Korean personal data. / 텍스트에서 한국 개인정보를 탐지합니다.
+
+    Exits with 1 when anything is found, so it can gate CI pipelines.
+    """
+    try:
+        content = _read_input(text, file)
+    except HaechiError as e:
+        raise _fail(e) from None
+
+    findings = scan(content, mode=mode.value, normalise_text=normalise)
+    by_kind = Counter(f.kind.value for f in findings)
+
+    if show_values and findings:
+        err.print(
+            "[yellow]경고: 마스킹하지 않은 값을 출력합니다. / "
+            "Warning: printing unmasked values.[/yellow]"
+        )
+
+    if as_json:
+        payload = {
+            "schema_version": 1,
+            "tool": "haechi",
+            "version": __version__,
+            "mode": mode.value,
+            "normalised": normalise,
+            "summary": {"total": len(findings), "by_kind": dict(sorted(by_kind.items()))},
+            "findings": [f.to_dict(show_values=show_values) for f in findings],
+        }
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+    elif not findings:
+        out.print("[green]탐지된 개인정보 없음 / No personal data found[/green]")
+    else:
+        out.print(_findings_table(findings, show_values))
+        summary = ", ".join(f"{k}={v}" for k, v in sorted(by_kind.items()))
+        out.print(f"[red]{len(findings)}건 탐지 / {len(findings)} finding(s)[/red]: {summary}")
+        if any(f.heuristic for f in findings):
+            out.print(
+                "[dim]\\[heuristic] 항목은 추정 결과입니다. / "
+                "\\[heuristic] findings are best-effort guesses.[/dim]"
+            )
+
+    raise typer.Exit(EXIT_FINDINGS if findings else EXIT_OK)
+
+
+# --- init / run -------------------------------------------------------------------------
+
+
+@app.command()
+def init(
+    path: Path = typer.Argument(Path("haechi.yaml"), help="Where to write the config."),
+    force: bool = typer.Option(False, "--force", help="Overwrite an existing file. / 덮어쓰기."),
+) -> None:
+    """Write a sample haechi.yaml. / 예제 haechi.yaml 파일을 만듭니다."""
+    if path.exists() and not force:
+        raise _fail(
+            InputError(
+                f"이미 존재합니다: {path} (덮어쓰려면 --force)",
+                f"Already exists: {path} (use --force to overwrite)",
+            )
+        )
+    path.write_text(sample_config(), encoding="utf-8")
+    out.print(f"작성 완료 / Wrote {escape(str(path))}")
+
+
+@app.command()
+def run(
+    config: Path = typer.Argument(Path("haechi.yaml"), help="Path to haechi.yaml."),
+) -> None:
+    """Run a red-team scan from a config file. / 설정 파일로 레드팀 테스트를 실행합니다.
+
+    In v0.0.1 this validates the config only; the runner arrives in v0.1.
+    """
+    try:
+        cfg = load_config(config)
+    except HaechiError as e:
+        raise _fail(e) from None
+    out.print(f"[green]설정 확인 완료 / Config OK[/green]: {escape(str(config))}")
+    out.print(
+        f"  target={cfg.target.type} plugins={','.join(cfg.plugins)} "
+        f"mutators={','.join(cfg.mutators) or '-'} canaries={len(cfg.canaries)} seed={cfg.seed}"
+    )
+    err.print(
+        "[yellow]실행기는 v0.1에서 제공됩니다. 지금은 설정 검증만 합니다. / "
+        "The runner arrives in v0.1; this version only validates the config.[/yellow]"
+    )
+    raise typer.Exit(EXIT_NOT_IMPLEMENTED)
 
 
 def main() -> None:
