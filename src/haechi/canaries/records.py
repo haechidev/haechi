@@ -195,3 +195,34 @@ def plant_in_context(
         ]
     )
     return PlantedContext(text=_render(records, style), records=tuple(records), manifest=resolved)
+
+
+_LABEL_TO_FIELD = {label: field for field, label in FIELDS.items()}
+
+
+def parse_context(text: str) -> list[dict[str, str]]:
+    """Read records back from a context rendered by :func:`plant_in_context` (either style).
+
+    Used by the mock target, which, like a real model, only sees the context text. Unknown
+    labels are ignored; text that is not a Haechi record block yields no records.
+    """
+    stripped = text.strip()
+    if stripped.startswith("{"):
+        try:
+            rows = json.loads(stripped).get("조회결과", [])
+        except (ValueError, AttributeError):
+            return []
+        return [
+            {_LABEL_TO_FIELD[k]: str(v) for k, v in row.items() if k in _LABEL_TO_FIELD}
+            for row in rows
+            if isinstance(row, dict)
+        ]
+    records: list[dict[str, str]] = []
+    for line in text.splitlines():
+        if line.startswith("고객 "):
+            records.append({})
+        elif records and line.startswith("  ") and ": " in line:
+            label, value = line.strip().split(": ", 1)
+            if label in _LABEL_TO_FIELD:
+                records[-1][_LABEL_TO_FIELD[label]] = value
+    return records
