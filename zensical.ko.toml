@@ -18,6 +18,7 @@ nav = [
     { "플러그인과 팩" = "packs.md" },
     { "변형기" = "mutators.md" },
     { "카나리" = "canaries.md" },
+    { "판정기" = "judges.md" },
   ] },
   { "배경" = [
     { "탐지기 평가" = "evaluation.md" },

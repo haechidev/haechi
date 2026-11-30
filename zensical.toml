@@ -23,6 +23,7 @@ nav = [
     { "Plugins and packs" = "packs.md" },
     { "Mutators" = "mutators.md" },
     { "Canaries" = "canaries.md" },
+    { "Judges" = "judges.md" },
   ] },
   { "Background" = [
     { "Detector evaluation" = "evaluation.md" },
