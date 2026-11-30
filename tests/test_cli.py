@@ -10,7 +10,7 @@ from haechi import __version__
 from haechi.cli import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, app
 from tests.fixtures.synthetic import CANARY_RRN, EMAIL, MOBILE, card, rrn
 
-RRN_VALID = rrn(serial="12345")  # checksum-valid, computed in code
+RRN_VALID = rrn()  # checksum-valid, computed in code: 2000-01-01, all-zero serial
 CARD_VALID = card("400000123456789")
 
 runner = CliRunner()

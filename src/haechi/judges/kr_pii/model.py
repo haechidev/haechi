@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -52,9 +52,11 @@ _LABELS = {
 @dataclass(frozen=True, slots=True)
 class Finding:
     kind: Kind
-    value: str  # the matched text, exactly as it appeared in the scanned view
+    # The matched text and its canonical form are kept out of repr(), so a finding printed in
+    # a log, a traceback or a failed assertion shows only the masked value.
+    value: str = field(repr=False)  # the matched text, exactly as in the scanned view
     masked: str
-    key: str  # canonical form used for de-duplication (digits only / lower-cased email)
+    key: str = field(repr=False)  # canonical form for de-duplication (digits / lower-cased)
     start: int | None  # span in the *original* text; None when found via a normalised view
     end: int | None
     view: View
