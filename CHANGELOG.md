@@ -27,6 +27,11 @@ All notable changes to this project are documented here. The format is based on
   lookalike negatives; default-mode precision and recall are 0.970.
 - `policy` judge (heuristic refusal and compliance rules), `utility` judge (deterministic
   expected-content check) and a judge registry (`build_judges`, `judge_case`).
+- Website at [haechi.dev](https://haechi.dev): hand-written English and Korean landing pages
+  (`/`, `/ko/`) and the Zensical docs (`/docs/`, `/ko/docs/`), plus `llms.txt` and
+  `llms-full.txt` for AI agents.
+- Package metadata: a `Documentation` URL, https://haechi.dev/docs/ (shown on PyPI from the
+  next release).
 
 ### Changed
 

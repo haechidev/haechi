@@ -1,0 +1,87 @@
+# English docs, served at https://haechi.dev/docs/. The landing pages (website/) sit at / and
+# /ko/, and the Korean docs (zensical.ko.toml) at /ko/docs/. Zensical builds one language per
+# project, so each language has its own config; keep the two in step.
+#
+# Build and preview everything (landing pages, both doc sites, llms.txt) with:
+#   uv run --only-group docs python scripts/build_site.py --build --serve
+
+[project]
+site_name = "Haechi"
+site_description = "Korean-first red-teaming and testing for LLM apps and AI agents, mapped to Korean regulation."
+site_url = "https://haechi.dev/docs/"
+site_author = "Haechi contributors"
+copyright = "Copyright &copy; Haechi contributors · Apache-2.0 · Not legal advice"
+repo_url = "https://github.com/haechidev/haechi"
+repo_name = "haechidev/haechi"
+docs_dir = "docs/en"
+site_dir = "site/docs"
+
+nav = [
+  { "Get started" = "index.md" },
+  { "Guide" = [
+    { "Targets" = "targets.md" },
+    { "Plugins and packs" = "packs.md" },
+    { "Mutators" = "mutators.md" },
+    { "Canaries" = "canaries.md" },
+  ] },
+  { "Background" = [
+    { "Detector evaluation" = "evaluation.md" },
+    { "Related work" = "related-work.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+# System fonts: no requests to a font CDN, and Hangul renders with the reader's own fonts.
+font = false
+# The landing page owns the logo and favicon; the logo links back to it (extra.homepage).
+logo = "/assets/haechi.svg"
+favicon = "/assets/haechi.svg"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[project.extra]
+homepage = "/"
+
+[[project.extra.alternate]]
+name = "English"
+link = "/docs/"
+lang = "en"
+
+[[project.extra.alternate]]
+name = "한국어"
+link = "/ko/docs/"
+lang = "ko"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
