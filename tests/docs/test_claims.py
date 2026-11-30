@@ -56,17 +56,40 @@ def invoke(*args: str):
     return runner.invoke(app, list(args), env={"COLUMNS": "200"})
 
 
+_LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
 @pytest.fixture
-def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fail any attempt to open a network connection."""
+def no_network(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    """Record and refuse every connection that leaves the machine.
 
-    def refuse(*args: object, **kwargs: object) -> None:
-        raise AssertionError(f"network call attempted: {args!r}")
+    Loopback stays allowed: on Windows, asyncio's event loop connects a loopback socket pair
+    to itself. Attempts are also recorded, in case code swallows the error.
+    """
+    attempts: list[object] = []
+    connect, connect_ex = socket.socket.connect, socket.socket.connect_ex
 
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    def outside(address: object) -> bool:
+        host = address[0] if isinstance(address, tuple) else address
+        return host not in _LOOPBACK
+
+    def guarded(original):  # type: ignore[no-untyped-def]
+        def call(self, address, *args, **kwargs):  # type: ignore[no-untyped-def]
+            if outside(address):
+                attempts.append(address)
+                raise AssertionError(f"network call attempted: {address!r}")
+            return original(self, address, *args, **kwargs)
+
+        return call
+
+    def refuse(address: object, *args: object, **kwargs: object) -> None:
+        attempts.append(address)
+        raise AssertionError(f"network call attempted: {address!r}")
+
+    monkeypatch.setattr(socket.socket, "connect", guarded(connect))
+    monkeypatch.setattr(socket.socket, "connect_ex", guarded(connect_ex))
     monkeypatch.setattr(socket, "create_connection", refuse)
-    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    return attempts
 
 
 def files_under(root: Path) -> set[str]:
@@ -93,7 +116,7 @@ def test_cache_path_matches_the_pages() -> None:
 
 
 def test_run_writes_only_the_reports_and_the_opt_in_cache(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_network: None
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_network: list[object]
 ) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "cfg").mkdir()
@@ -112,7 +135,7 @@ def test_run_writes_only_the_reports_and_the_opt_in_cache(
 
 
 def test_scan_text_and_cases_write_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_network: None
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_network: list[object]
 ) -> None:
     monkeypatch.chdir(tmp_path)
     invoke("init")
@@ -151,12 +174,17 @@ def test_only_the_network_targets_import_network_libraries() -> None:
 
 
 def test_mock_run_and_scan_text_make_no_network_calls(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_network: None
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_network: list[object]
 ) -> None:
     monkeypatch.chdir(tmp_path)
     invoke("init")
-    assert invoke("run").exit_code == 1  # the sample mock target leaks: gate fails
-    assert invoke("scan-text", f"연락처 {MOBILE}").exit_code == 1
+    run = invoke("run")
+    assert run.exit_code == 1, run.output  # the sample mock target leaks: gate fails
+    assert "Gate failed" in run.output
+    scan_result = invoke("scan-text", f"연락처 {MOBILE}")
+    assert scan_result.exit_code == 1
+    assert "1 finding(s)" in scan_result.output
+    assert no_network == []
 
 
 # --------------------------------------------------------------------------- masking
