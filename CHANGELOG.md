@@ -42,6 +42,14 @@ All notable changes to this project are documented here. The format is based on
   target identity (with `target.version`) and the exact conversation. Never used when the
   target samples with `temperature > 0`, with a warning.
 - `haechi.runner` library API (`run_scan`, `RunResult.to_dict()`, masked by default).
+- Reports: every `haechi run` writes `report.json` (`schema_version: 1`, documented) and
+  `report.md` to `haechi-results/` (`--output-dir`, `--no-report`). Both carry the
+  not-legal-advice disclaimer, show the attack success rate next to the utility rate, and
+  group results by pack, category, mutation and regulation tag with each tag's mapping status
+  (`unmapped` until a mapping exists). Reports also mask every planted value, canary
+  fragments and spelled-out digits; `--show-values` writes raw values with a warning.
+- `gate.min_utility_rate` (optional): fail the gate when utility is below it, so a target that
+  refuses everything cannot pass.
 
 ### Changed
 

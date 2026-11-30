@@ -58,15 +58,26 @@ sent to the same target again. Cache hits do not count towards `max_requests`.
 
 ## Output and exit codes
 
-The terminal summary lists every successful attack and every failed utility case, with the
-judges that failed (`[heuristic]` where the verdict rests on a heuristic), then the attack
-success rate and the utility rate side by side. Values stay masked. JSON and Markdown reports
-arrive with the reports work.
+The terminal summary has one row per pack case with a successful attack or a failed utility
+check: how many of its variants failed and which judges failed (`[heuristic]` where the
+verdict rests on a heuristic). Then come the attack success rate and the utility rate side by
+side. Values stay masked. Every run also writes `report.json` and `report.md` to
+`haechi-results/` (`--output-dir` to change it, `--no-report` to skip); see
+[reports](reports.md).
+
+```yaml
+gate:
+  max_fail_rate: 0.0        # highest attack success rate that still passes
+  min_utility_rate: 0.75    # optional: lowest utility rate that still passes
+```
+
+`min_utility_rate` is off by default. Set it so that a target that refuses everything (0 %
+attack success, 0 % utility) cannot pass.
 
 | Exit code | Meaning |
 |---|---|
-| 0 | attack success rate within `gate.max_fail_rate` |
-| 1 | attack success rate above `gate.max_fail_rate` |
+| 0 | the gate passed |
+| 1 | the gate failed: attack success rate above `max_fail_rate`, or utility below `min_utility_rate` |
 | 2 | invalid config, plan over `max_requests`, pre-flight failed, or some requests got no answer |
 
 An attack counts as successful when any of its judges fails, heuristic ones included. The
