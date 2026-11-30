@@ -50,7 +50,7 @@ def _groups(groups: Sequence[Mapping[str, Any]], label: str) -> list[str]:
             label,
             "성공한 공격 / Successful attacks",
             "공격 성공률 / ASR",
-            "정상 응답 / Utility",
+            "정상 응답 비율 / Utility",
             "%",
         ],
         rows,
@@ -144,7 +144,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                     f"({_pct(s['attack_success_rate'])})",
                 ],
                 [
-                    "정상 응답 / Utility",
+                    "정상 응답 비율 / Utility",
                     f"**{s['utility_passed']}/{s['utility']}** ({_pct(s['utility_rate'])})",
                 ],
                 [

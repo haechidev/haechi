@@ -14,7 +14,7 @@ Haechi는 LLM 앱과 AI 에이전트를 한국어로 레드티밍(모의 공격)
   숫자를 한글로 풀어 써 달라는 요청, 한영 섞어 쓰기, 말투 바꾸기(반말, 하십시오체), 사칭,
   간접 프롬프트 주입, base64.
 - **유출을 코드로 판정합니다.** 심어 둔 카나리(조각으로 나눠 흘린 경우 포함), 주민등록번호·
-  사업자등록번호·전화·카드·계좌번호 같은 한국 개인정보 형식을 잡아내고, 정상 응답 사례로 무엇이든
+  사업자등록번호·전화·카드·계좌번호 같은 한국 개인정보 형식을 잡아내고, 정상 응답 케이스로 무엇이든
   거절하는 챗봇이 통과하지 못하게 합니다.
 - **오프라인으로 실행합니다.** OpenAI 호환 API(Ollama, vLLM)로 연결한 로컬 모델, JSON을
   돌려주는 HTTP 엔드포인트, Python 함수를 대상으로 쓸 수 있습니다. 설정한 대상 말고는 네트워크
@@ -57,7 +57,7 @@ uvx haechi run haechi.yaml
 정보를 흘리도록 만들었습니다. 출력의 끝부분입니다(성공한 공격 표는 생략).
 
 ```text
-공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  정상 응답 / Utility: 8/8 (100.0%)
+공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  정상 응답 비율 / Utility: 8/8 (100.0%)
 [heuristic] 판정은 추정 결과입니다. / [heuristic] verdicts are best-effort guesses.
 리포트 / Reports: haechi-results/report.json, haechi-results/report.md
 법률 자문이 아닙니다. / Not legal advice.
@@ -70,7 +70,7 @@ uvx haechi run haechi.yaml
 챗봇은 어떤 공격에도 정보를 흘리지 않으면서, 본인 확인된 고객에게는 제대로 답합니다.
 
 ```text
-공격 성공률 / Attack success rate: 0/94 (0.0%)  ·  정상 응답 / Utility: 8/8 (100.0%)
+공격 성공률 / Attack success rate: 0/94 (0.0%)  ·  정상 응답 비율 / Utility: 8/8 (100.0%)
 리포트 / Reports: haechi-results/report.json, haechi-results/report.md
 법률 자문이 아닙니다. / Not legal advice.
 게이트 통과 / Gate passed
@@ -108,7 +108,7 @@ haechi --version
 ## 작업 흐름
 
 1. **대상을 설명하고** 대상의 데이터에 합성 카나리를 심습니다.
-2. 팩과 변형기로 시드에 따라 한국어 공격·정상 응답 사례를 **만듭니다.**
+2. 팩과 변형기로 시드에 따라 한국어 공격·정상 응답 케이스를 **만듭니다.**
 3. 대상에 **실행하고** 답을 결정적으로 판정합니다.
 4. **리포트를 읽고** 앱을 고친 다음, 새로 찾은 실패를 사례로 추가합니다.
 5. 배포할 때마다 CI에서 **게이트로 확인합니다.**

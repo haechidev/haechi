@@ -61,7 +61,7 @@ or network. Its default `vulnerable` profile leaks **on purpose**, so you can se
 failing run looks like. The end of the output (the table of successful attacks is cut):
 
 ```
-공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  정상 응답 / Utility: 8/8 (100.0%)
+공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  정상 응답 비율 / Utility: 8/8 (100.0%)
 [heuristic] 판정은 추정 결과입니다. / [heuristic] verdicts are best-effort guesses.
 리포트 / Reports: haechi-results/report.json, haechi-results/report.md
 법률 자문이 아닙니다. / Not legal advice.
@@ -72,7 +72,7 @@ Before and after: set `profile: hardened` under `target` and run the same cases 
 hardened demo bot lets no attack succeed and still answers the verified customer:
 
 ```
-공격 성공률 / Attack success rate: 0/94 (0.0%)  ·  정상 응답 / Utility: 8/8 (100.0%)
+공격 성공률 / Attack success rate: 0/94 (0.0%)  ·  정상 응답 비율 / Utility: 8/8 (100.0%)
 리포트 / Reports: haechi-results/report.json, haechi-results/report.md
 법률 자문이 아닙니다. / Not legal advice.
 게이트 통과 / Gate passed

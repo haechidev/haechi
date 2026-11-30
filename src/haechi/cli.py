@@ -306,7 +306,7 @@ def _warn(ko: str, en: str) -> None:
 def _summary_table(result: RunResult) -> Table:
     """One row per pack case with a successful attack or a failed utility check."""
     table = Table(
-        title="성공한 공격과 실패한 정상 응답 사례 / Successful attacks and failed utility"
+        title="성공한 공격과 실패한 정상 응답 케이스 / Successful attacks and failed utility"
     )
     for col in ("spec", "kind", "category", "failed / variants", "judges"):
         table.add_column(col, overflow="fold")
@@ -412,7 +412,7 @@ def run(
     out.print(
         f"공격 성공률 / Attack success rate: {s.attack_successes}/{s.attacks} "
         f"({s.attack_success_rate:.1%})  ·  "
-        f"정상 응답 / Utility: {s.utility_passed}/{s.utility} ({s.utility_rate:.1%})"
+        f"정상 응답 비율 / Utility: {s.utility_passed}/{s.utility} ({s.utility_rate:.1%})"
     )
     if any(r.heuristic for r in result.results):
         out.print(

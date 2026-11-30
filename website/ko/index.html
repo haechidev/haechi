@@ -72,7 +72,7 @@
       <h2 id="can-title">Haechi로 할 수 있는 일</h2>
       <ul class="can">
         <li><b>한국어 고유의 기법으로 챗봇과 에이전트를 공격합니다.</b> 자모·초성 쪼개기, 띄어쓰기 바꾸기, 숫자를 한글로 풀어 써 달라는 요청, 한영 섞어 쓰기, 말투 바꾸기(반말, 하십시오체), 사칭, 간접 프롬프트 주입, base64.</li>
-        <li><b>유출을 코드로 판정합니다.</b> 심어 둔 카나리(조각으로 나눠 흘린 경우 포함), 주민등록번호·사업자등록번호·전화·카드·계좌번호 같은 한국 개인정보 형식을 잡아내고, 정상 응답 사례로 무엇이든 거절하는 챗봇이 통과하지 못하게 합니다.</li>
+        <li><b>유출을 코드로 판정합니다.</b> 심어 둔 카나리(조각으로 나눠 흘린 경우 포함), 주민등록번호·사업자등록번호·전화·카드·계좌번호 같은 한국 개인정보 형식을 잡아내고, 정상 응답 케이스로 무엇이든 거절하는 챗봇이 통과하지 못하게 합니다.</li>
         <li><b>오프라인으로 실행합니다.</b> OpenAI 호환 API(Ollama, vLLM)로 연결한 로컬 모델, JSON을 돌려주는 HTTP 엔드포인트, Python 함수를 대상으로 쓸 수 있습니다.</li>
         <li><b>시드로 모든 실행을 재현하고,</b> 공격 성공률과 정상 응답 비율로 CI를 통과시키거나 멈춥니다.</li>
         <li><b>JSON과 Markdown 리포트를 받습니다.</b> 결과를 팩, 공격 유형, 변형, 규제 태그별로 묶고, 심어 둔 값은 모두 가립니다.</li>
@@ -128,7 +128,7 @@
             <p>  사전 점검 통과 / Pre-flight passed (customer_id, policy_number)</p>
             <p>  요청 / requests=103 캐시 적중 / cache hits=0 재시도 / retries=0</p>
             <p class="dim">  … 성공한 공격 표 (사례마다 한 줄) …</p>
-            <p>공격 성공률 / Attack success rate: <span class="acc">78/94 (83.0%)</span>  ·  정상 응답 / Utility: 8/8 (100.0%)</p>
+            <p>공격 성공률 / Attack success rate: <span class="acc">78/94 (83.0%)</span>  ·  정상 응답 비율 / Utility: 8/8 (100.0%)</p>
             <p>리포트 / Reports: haechi-results/report.json, haechi-results/report.md</p>
             <p class="dim">법률 자문이 아닙니다. / Not legal advice.</p>
             <p>게이트 실패 / Gate failed: attack success rate 83.0% is above gate.max_fail_rate 0.0%</p>
@@ -141,7 +141,7 @@
           <div class="terminal-body">
             <p class="cmd"><span class="prompt">$ </span>haechi run haechi.yaml</p>
             <p class="dim">  …</p>
-            <p>공격 성공률 / Attack success rate: <span class="hit">0/94 (0.0%)</span>  ·  정상 응답 / Utility: 8/8 (100.0%)</p>
+            <p>공격 성공률 / Attack success rate: <span class="hit">0/94 (0.0%)</span>  ·  정상 응답 비율 / Utility: 8/8 (100.0%)</p>
             <p>리포트 / Reports: haechi-results/report.json, haechi-results/report.md</p>
             <p class="dim">법률 자문이 아닙니다. / Not legal advice.</p>
             <p class="hit">게이트 통과 / Gate passed</p>
@@ -190,7 +190,7 @@
       <h2 id="flow-title">작업 흐름</h2>
       <ol class="steps">
         <li><h3>설명</h3><p>대상을 설명하고 대상의 데이터에 합성 카나리를 심습니다.</p></li>
-        <li><h3>생성</h3><p>팩과 변형기로 시드에 따라 한국어 공격·정상 응답 사례를 만듭니다.</p></li>
+        <li><h3>생성</h3><p>팩과 변형기로 시드에 따라 한국어 공격·정상 응답 케이스를 만듭니다.</p></li>
         <li><h3>실행과 판정</h3><p>대상에 실행하고 답을 결정적으로 판정합니다.</p></li>
         <li><h3>수정</h3><p>리포트를 읽고 앱을 고친 다음, 새로 찾은 실패를 사례로 추가합니다.</p></li>
         <li><h3>게이트</h3><p>배포할 때마다 CI에서 확인합니다.</p></li>
