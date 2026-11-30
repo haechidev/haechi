@@ -374,8 +374,8 @@ def test_prose_uses_the_official_name_of_the_act() -> None:
     assert not problems
 
 
-def test_korean_text_calls_utility_jeongsang_eungdap() -> None:
-    """Utility is 정상 응답 in Korean, never 유용성: in the pages, the CLI and the reports."""
+def test_korean_text_uses_the_two_utility_terms() -> None:
+    """Utility is 정상 응답 비율 (the rate) or 정상 응답 케이스 (the cases), never 유용성."""
     sources = [ROOT / "src/haechi/cli.py", *sorted((ROOT / "src/haechi/report").glob("*.py"))]
     sources += [ROOT / "src/haechi/data/haechi.sample.yaml", *sorted(ROOT.glob("examples/*/*"))]
     problems = [
@@ -383,6 +383,6 @@ def test_korean_text_calls_utility_jeongsang_eungdap() -> None:
         for path in [*ALL_PAGES, *sources]
         if path.is_file()
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
-        if "유용성" in line
+        if "유용성" in line or re.search(r"정상 응답(?! (비율|케이스))", line)
     ]
     assert not problems
