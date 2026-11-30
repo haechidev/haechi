@@ -35,6 +35,8 @@ results by tag and shows each tag's mapping status:
 | `draft` | a mapping entry exists but has not been reviewed |
 | `unmapped` | no mapping entry: the tag is a label only, and Haechi does not claim any article applies |
 
+The entries and how they are reviewed are described in [Regulation mappings](mappings.md).
+
 ## JSON schema (`schema_version: 1`)
 
 | Field | Type | Meaning |
@@ -53,7 +55,8 @@ results by tag and shows each tag's mapping status:
 
 A **group** has `key`, `attacks`, `attack_successes`, `attack_success_rate`, `utility`,
 `utility_passed` and `utility_rate` (rates are `null` when the group has no such cases). Tag
-groups add `mapping` (`status`, `source`, `title`).
+groups add `mapping` (`status`, `source`, `title`, `references`); see
+[Regulation mappings](mappings.md).
 
 A **result** has:
 
