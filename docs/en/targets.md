@@ -6,7 +6,7 @@ canaries) and the user messages.
 
 | `type` | What it calls | Notes |
 |---|---|---|
-| `openai-compatible` | `POST {base_url}/chat/completions` | OpenAI, Ollama, vLLM, LM Studio. `api_key_env` is optional. |
+| `openai-compatible` | `POST {base_url}/chat/completions` | Any OpenAI-compatible chat completions API (Ollama, vLLM). `api_key_env` is optional. |
 | `http` | Any JSON API | Sandboxed Jinja2 request template; `response_path` such as `data.reply` or `choices[0].text` |
 | `python` | `module:function(conversation)` | Sync or async. Returns `str` or `haechi.targets.Response`. |
 | `mock` | Built-in 보험 상담봇 | No model and no network. `profile: vulnerable` or `hardened`. |

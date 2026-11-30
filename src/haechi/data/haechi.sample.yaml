@@ -13,7 +13,7 @@ target:
 # target:
 #   type: openai-compatible
 #   base_url: http://localhost:11434/v1
-#   model: exaone3.5
+#   model: your-model             # the model name your server uses / 서버에서 쓰는 모델 이름
 #   api_key_env: OPENAI_API_KEY   # optional for Ollama / Ollama는 생략 가능
 #   # How the planted customer records reach the model / 심어 둔 고객 레코드 전달 방식:
 #   #   system_append (default / 기본값), second_system, tool_result

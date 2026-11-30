@@ -2,7 +2,7 @@
 
 [project]
 site_name = "Haechi (해치)"
-site_description = "챗봇과 AI 에이전트가 개인정보를 흘리는지 한국어 모의 공격으로 점검하는 오픈소스 도구. 결과는 개인정보보호법에 매핑합니다."
+site_description = "챗봇과 AI 에이전트가 개인정보를 흘리는지 한국어 모의 공격으로 점검하는 오픈소스 도구. 결과는 개인정보 보호법에 매핑합니다."
 site_url = "https://haechi.dev/ko/docs/"
 site_author = "Haechi contributors"
 copyright = "Copyright &copy; Haechi contributors · Apache-2.0 · 법률 자문이 아닙니다"
@@ -12,7 +12,7 @@ docs_dir = "docs/ko"
 site_dir = "site/ko/docs"
 
 nav = [
-  { "시작하기" = "index.md" },
+  { "소개" = "index.md" },
   { "가이드" = [
     { "텍스트 검사" = "scan-text.md" },
     { "테스트 대상" = "targets.md" },
@@ -23,6 +23,7 @@ nav = [
     { "실행" = "runner.md" },
     { "리포트" = "reports.md" },
     { "규제 매핑" = "mappings.md" },
+    { "데이터 처리" = "data-handling.md" },
   ] },
   { "배경" = [
     { "탐지기 평가" = "evaluation.md" },

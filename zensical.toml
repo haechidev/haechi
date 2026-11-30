@@ -17,7 +17,7 @@ docs_dir = "docs/en"
 site_dir = "site/docs"
 
 nav = [
-  { "Get started" = "index.md" },
+  { "Introduction" = "index.md" },
   { "Guide" = [
     { "Scanning text" = "scan-text.md" },
     { "Targets" = "targets.md" },
@@ -28,6 +28,7 @@ nav = [
     { "Running a scan" = "runner.md" },
     { "Reports" = "reports.md" },
     { "Regulation mappings" = "mappings.md" },
+    { "Data handling" = "data-handling.md" },
   ] },
   { "Background" = [
     { "Detector evaluation" = "evaluation.md" },
