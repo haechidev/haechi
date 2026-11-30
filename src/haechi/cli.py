@@ -192,7 +192,7 @@ def scan_text(
     mask: MaskOption | None = typer.Option(
         None,
         "--mask",
-        help="partial (default): ISMS-P display limits, e.g. 900101-*******, 010-****-0913. "
+        help="partial (default): ISMS-P display limits, e.g. 901301-*******, 010-****-0913. "
         "full: no digits at all (use in public CI logs). / 마스킹 수준.",
     ),
     show_values: bool = typer.Option(

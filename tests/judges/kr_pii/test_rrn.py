@@ -11,6 +11,8 @@ from haechi.judges.kr_pii.rrn import (
 )
 from tests.fixtures.synthetic import CANARY_RRN, rrn, rrn_shaped
 
+FRONT = rrn()[:6]  # a valid date, computed from the synthetic fixture
+
 
 def test_canary_has_impossible_date() -> None:
     assert birth_date(CANARY_RRN) is None
@@ -53,8 +55,8 @@ def test_birth_date(number: str, expected: tuple[int, int, int]) -> None:
         "001301-1000000",
         "000132-1000000",
         "010229-3000000",
-        "000101-9000000",
-        "000101-0000000",
+        f"{FRONT}-9000000",  # valid date, invalid sex digit
+        f"{FRONT}-0000000",
         "12345",
     ],
 )
@@ -163,8 +165,8 @@ def test_date_shaped() -> None:
         f"{rrn()}1",  # followed by a digit
         f"{rrn()}-1",  # followed by -digit
         f"1-{rrn()}",  # preceded by digit-hyphen
-        "000101-3******",  # masked
-        "000101-300000",  # too short
+        f"{rrn()[:8]}******",  # masked
+        rrn()[:13],  # too short
     ],
 )
 def test_no_match(text: str) -> None:
@@ -174,4 +176,4 @@ def test_no_match(text: str) -> None:
 def test_mask() -> None:
     # ISMS-P display limit: the 6 front digits; the sex digit is hidden with the rest.
     assert rrn_mod.find(CANARY_RRN, "loose")[0].masked == "901301-*******"
-    assert rrn_mod.find(rrn(), "loose")[0].masked == "000101-*******"
+    assert rrn_mod.find(rrn(), "loose")[0].masked == f"{FRONT}-*******"

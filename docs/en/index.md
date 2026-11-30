@@ -41,7 +41,7 @@ haechi scan-text --mode strict "..."         # require valid checksums
 haechi scan-text --no-normalise "..."        # scan the raw text only
 ```
 
-Output is masked by default (`900101-*******`); see [scanning text](scan-text.md) for the
+Output is masked by default (`901301-*******`); see [scanning text](scan-text.md) for the
 masking levels, locations and fingerprints.
 
 | Exit code | Meaning |

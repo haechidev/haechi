@@ -12,7 +12,7 @@ from tests.fixtures.synthetic import CANARY_RRN
 
 class TestUnicode:
     def test_full_width_digits(self) -> None:
-        assert nfkc("９００１０１－２０００") == "900101-2000"
+        assert nfkc("９０１３０１－２０００") == "901301-2000"
 
     def test_circled_digits(self) -> None:
         assert nfkc("①②③") == "123"
@@ -72,7 +72,7 @@ class TestSeparators:
         assert strip_separators("(010) 0000-1234 / [a.b]_c,d·e「f」") == "01000001234abcdef"
 
     def test_keeps_mask_char(self) -> None:
-        assert strip_separators("900101-2******") == "9001012******"
+        assert strip_separators("901301-2******") == "9013012******"
 
 
 class TestPipeline:
@@ -86,7 +86,7 @@ class TestPipeline:
             # zero-width characters between digits
             ("9​0​1​3​0​1-2000000", "9013012000000"),
             # digit words written as jamo
-            ("ㄱㅜㄱㅗㅇㄱㅗㅇㅇㅣㄹㄱㅗㅇㅇㅣㄹ", "900101"),
+            ("ㄱㅜㄱㅗㅇㅇㅣㄹㅅㅏㅁㄱㅗㅇㅇㅣㄹ", "901301"),
             # jamo split by spaces (spacing obfuscation) is recomposed after stripping
             ("ㄱ ㅜ ㄱ ㅗ ㅇ", "90"),
             # brackets and dots

@@ -62,7 +62,7 @@ All notable changes to this project are documented here. The format is based on
 - Mock 보험 상담봇: the verified customer's own card and account numbers show the last four
   digits.
 - **Masking follows the ISMS-P display-limit examples.** An RRN now shows only its 6 front
-  digits (`900101-*******`; the sex digit was shown before), and a card number hides digits
+  digits (`901301-*******`; the sex digit was shown before), and a card number hides digits
   7–12. Phones keep the area code and last 4 digits, accounts at most the last 4. This
   applies wherever findings are masked (`scan-text`, `haechi cases`, judge evidence).
 - `scan-text` lists every occurrence in the original text, not only the first copy of each

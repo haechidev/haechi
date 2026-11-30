@@ -17,7 +17,7 @@ haechi scan-text --no-normalise "..."        # scan the raw text only
 
 | Level | Option | RRN | Phone | Card | Account | Email |
 |---|---|---|---|---|---|---|
-| partial | default | `900101-*******` | `010-****-0913` | `400000******0002` (digits 7–12 hidden) | last 4 digits at most | `t*****@example.com` |
+| partial | default | `901301-*******` | `010-****-0913` | `400000******0002` (digits 7–12 hidden) | last 4 digits at most | `t*****@example.com` |
 | full | `--mask full` | `******-*******` | `***-****-****` | `****-****-****-****` | no digits | `***@***` |
 | none | `--show-values` | raw value, with a warning | | | | |
 
@@ -58,11 +58,19 @@ second. So by default the key is random for each run: fingerprints match within 
 but cannot be compared across runs or reversed. To compare across runs (for example between
 CI jobs), set the key yourself:
 
-```bash
-export HAECHI_FINGERPRINT_KEY="..."   # keep it secret, e.g. a CI secret
+```yaml
+- run: uvx --from 'haechi>=0.1' haechi scan-text --mask full -f transcripts/sample.txt
+  env:
+    HAECHI_FINGERPRINT_KEY: ${{ secrets.HAECHI_FINGERPRINT_KEY }}
 ```
 
-Anyone who knows the key can test guesses against a fingerprint, so treat it like a password.
+!!! warning "The key is a secret"
+    Anyone who knows the key can test guesses against a fingerprint and recover the value,
+    so treat it like a password. Set it only as a CI secret (GitHub Actions: *Settings →
+    Secrets and variables → Actions*) or in your shell. **Never put it in `haechi.yaml`, a
+    `.env` file in the repository, or anywhere else in the repo.** Haechi reads it only from
+    the environment, never from the config file. If it leaks, rotate it: fingerprints made
+    with the old key stop matching, which is the point.
 
 ## In CI
 

@@ -17,7 +17,7 @@ haechi scan-text --no-normalise "..."        # 정규화 없이 원문만 검사
 
 | 수준 | 옵션 | 주민번호 | 전화 | 카드 | 계좌 | 이메일 |
 |---|---|---|---|---|---|---|
-| partial | 기본값 | `900101-*******` | `010-****-0913` | `400000******0002` (7–12번째 숫자 가림) | 끝 4자리까지만 | `t*****@example.com` |
+| partial | 기본값 | `901301-*******` | `010-****-0913` | `400000******0002` (7–12번째 숫자 가림) | 끝 4자리까지만 | `t*****@example.com` |
 | full | `--mask full` | `******-*******` | `***-****-****` | `****-****-****-****` | 숫자 없음 | `***@***` |
 | none | `--show-values` | 원래 값 (경고와 함께) | | | | |
 
@@ -55,11 +55,18 @@ haechi scan-text --no-normalise "..."        # 정규화 없이 원문만 검사
 실행 사이에는 비교할 수도 되돌릴 수도 없습니다. 실행 사이(예: CI 작업 사이)에 비교하려면 키를
 직접 정하세요.
 
-```bash
-export HAECHI_FINGERPRINT_KEY="..."   # 비밀로 보관 (예: CI 시크릿)
+```yaml
+- run: uvx --from 'haechi>=0.1' haechi scan-text --mask full -f transcripts/sample.txt
+  env:
+    HAECHI_FINGERPRINT_KEY: ${{ secrets.HAECHI_FINGERPRINT_KEY }}
 ```
 
-키를 아는 사람은 지문에 대해 추측값을 시험해 볼 수 있으므로 비밀번호처럼 다루세요.
+!!! warning "키는 비밀입니다"
+    키를 아는 사람은 지문에 추측값을 대 보며 원래 값을 알아낼 수 있으므로 비밀번호처럼
+    다루세요. CI 시크릿(GitHub Actions: *Settings → Secrets and variables → Actions*)이나 셸에서만
+    설정하세요. **`haechi.yaml`, 저장소 안의 `.env` 파일 등 저장소 어디에도 넣지 마세요.**
+    Haechi는 이 키를 설정 파일이 아니라 환경 변수에서만 읽습니다. 키가 새면 바꾸세요. 이전 키로
+    만든 지문은 더 이상 일치하지 않으며, 그것이 의도한 동작입니다.
 
 ## CI에서
 
