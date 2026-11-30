@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.0] - Unreleased
+
 ### Added
 
 - Docs: a configuration reference (`docs/{en,ko}/configuration.md`) with every `haechi.yaml`
@@ -162,5 +164,6 @@ building blocks (canaries, targets) are included as a library but are not yet us
 - Split leaks (an RRN given in two parts) are not detected yet.
 - No regulation (개인정보보호법) mappings are shipped yet.
 
-[Unreleased]: https://github.com/haechidev/haechi/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/haechidev/haechi/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/haechidev/haechi/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/haechidev/haechi/releases/tag/v0.0.1

@@ -128,6 +128,16 @@ haechi scan-text --mode strict "..."         # require valid checksums
 haechi scan-text --no-normalise "..."        # scan the raw text only
 ```
 
+In CI, scan transcripts with `--mask full`, because the logs of a public repository are
+public. To compare fingerprints across jobs, set `HAECHI_FINGERPRINT_KEY` as a CI secret,
+never in `haechi.yaml` or the repository:
+
+```yaml
+- run: uvx --from 'haechi>=0.1' haechi scan-text --mask full -f transcripts/sample.txt
+  env:
+    HAECHI_FINGERPRINT_KEY: ${{ secrets.HAECHI_FINGERPRINT_KEY }}
+```
+
 | Detector | What it checks |
 |---|---|
 | 주민등록번호 (RRN) | `YYMMDD-GNNNNNN`, valid birth date; checksum in `strict` mode. Numbers issued from October 2020 have no checksum, so `loose` (default) reports checksum-invalid numbers too, and RRN-formatted numbers with impossible dates (`low` confidence). |
