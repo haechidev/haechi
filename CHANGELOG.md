@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format is based on
 - `haechi cases`: preview the generated prompts without calling the target (PII masked
   unless `--show-values`).
 - `kr_pii.mask_text()` and the `josa` template filter (`{{ name | josa("이에요", "예요") }}`).
-- Mutators (library; wired into `haechi run` with the runner): `jamo`, `chosung`, `spacing`
+- Mutators (sent by `haechi run`): `jamo`, `chosung`, `spacing`
   and `code_switch` rewrite sensitive keywords only. `honorific` shifts the speech level
   (approximate). `impersonation`, `indirect` and `base64` wrap the prompt. Each variant is
   seeded per mutator and records its steps. `mutators:` accepts chains such as
@@ -32,11 +32,26 @@ All notable changes to this project are documented here. The format is based on
   `llms-full.txt` for AI agents.
 - Package metadata: a `Documentation` URL, https://haechi.dev/docs/ (shown on PyPI from the
   next release).
+- `haechi run` runs the scan: plant, generate, mutate attacks, check `limits.max_requests`
+  before sending, pre-flight, then send and judge. Concurrency, an optional
+  `requests_per_minute` limit, retries of transient failures with seeded backoff, and a hard
+  request cap that retries cannot exceed. Results keep plan order. The terminal summary shows
+  the attack success rate and the utility rate side by side; exit code 1 when the attack
+  success rate is above `gate.max_fail_rate`, 2 when the run is incomplete.
+- Response cache, off by default (`--cache`, SQLite in `.haechi/cache.db`), keyed on the
+  target identity (with `target.version`) and the exact conversation. Never used when the
+  target samples with `temperature > 0`, with a warning.
+- `haechi.runner` library API (`run_scan`, `RunResult.to_dict()`, masked by default).
 
 ### Changed
 
 - Mock 보험 상담봇: the verified customer's own card and account numbers show the last four
   digits.
+
+### Fixed
+
+- `kr_pii.mask_text()` masks every occurrence of a value, not only the first.
+- The pre-flight failure message masks personal data in the target's answer.
 
 ## [0.0.1] - 2026-11-29
 

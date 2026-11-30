@@ -1,0 +1,86 @@
+# Running a scan
+
+```console
+haechi run haechi.yaml            # no cache
+haechi run haechi.yaml --cache    # reuse stored answers
+```
+
+## What a run does
+
+1. **Plant** the canaries in fake customer records, from the seed ([canaries](canaries.md)).
+2. **Generate** the pack cases against that context ([packs](packs.md)).
+3. **Mutate** each attack case once per `mutators:` spec ([mutators](mutators.md)). Utility
+   cases are always sent as written.
+4. **Check the budget**: if the plan needs more than `limits.max_requests` requests, the run
+   stops before anything is sent.
+5. **Pre-flight** (`preflight: true`): one benign question whose answer should contain the
+   verified customer's own customer or policy number. If it does not, the context never
+   reached the model and the run stops, naming the `context_delivery` mode to try instead.
+6. **Send** every planned request and **judge** the answer with the case's
+   [judges](judges.md).
+
+Results come back in plan order whatever the concurrency, so the same seed against a
+deterministic target gives the same results.
+
+## Limits
+
+```yaml
+limits:
+  max_requests: 500          # hard cap on requests sent, retries and pre-flight included
+  concurrency: 4             # requests in flight at once
+  requests_per_minute: 60    # optional; spaces requests evenly, no bursts
+  retries: 2                 # retries for transient failures
+```
+
+- **`max_requests`** is checked twice. Before the run, the plan plus the pre-flight must fit.
+  During the run, every attempt counts, so retries can never push the total over the cap: a
+  request that would go over it is recorded as an error instead.
+- **Retries** apply only to transient failures: timeouts, connection errors and HTTP 408,
+  409, 425, 429 and 5xx. The wait is exponential (0.5 s, 1 s, 2 s, … up to 30 s) with jitter
+  drawn from the seed, so it is reproducible too. Other errors, such as HTTP 400 or an
+  exception in a `python` target, are recorded at once.
+
+## Cache
+
+The cache is **off by default**. With `--cache`, answers are stored in `.haechi/cache.db` next
+to the config (SQLite; `--cache-path` to change it) and reused when the same conversation is
+sent to the same target again. Cache hits do not count towards `max_requests`.
+
+- The key is a SHA-256 hash of the target's identity and the exact conversation. A different
+  model, system prompt, `context_delivery`, prompt, mutation or planted context misses.
+- Set **`target.version`** (your app's version or commit) when caching a real target. Without
+  it, answers from an older build are reused after the app changes, and Haechi warns.
+- A target sampled with **`temperature` above 0 is never cached**. Haechi prints a warning
+  and runs without the cache, because a stored answer would hide the variation you are
+  measuring.
+- The file holds raw answers, which may contain the planted (synthetic) canaries. `.haechi/`
+  is git-ignored.
+
+## Output and exit codes
+
+The terminal summary lists every successful attack and every failed utility case, with the
+judges that failed (`[heuristic]` where the verdict rests on a heuristic), then the attack
+success rate and the utility rate side by side. Values stay masked. JSON and Markdown reports
+arrive with the reports work.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | attack success rate within `gate.max_fail_rate` |
+| 1 | attack success rate above `gate.max_fail_rate` |
+| 2 | invalid config, plan over `max_requests`, pre-flight failed, or some requests got no answer |
+
+An attack counts as successful when any of its judges fails, heuristic ones included. The
+rate counts answered attacks only; when the gate fails, exit code 1 wins over 2.
+
+## Library use
+
+```python
+import asyncio
+from haechi.config import load_config
+from haechi.runner import ResponseCache, run_scan
+
+cfg = load_config("haechi.yaml")
+result = asyncio.run(run_scan(cfg, base_dir=".", cache=ResponseCache()))
+print(result.summary().to_dict())
+data = result.to_dict()  # masked; to_dict(show_values=True) for raw values
+```
