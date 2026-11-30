@@ -80,6 +80,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- Korean wording: the utility rate and utility cases are now called 정상 응답 (비율, 케이스)
+  in the terminal summary, the Markdown report, the sample config, the docs and the landing
+  pages, instead of 유용성.
 - `kr_pii.Finding`'s `repr()` leaves out the raw `value` and `key` and shows the masked
   value, so a finding printed in a log or traceback does not expose the data.
 - CI tests on Python 3.14 too (Ubuntu), and the package lists 3.14 as supported.
