@@ -182,13 +182,19 @@ def test_check_reports_unlisted_and_missing_pages(tmp_path, capsys):
     assert "zensical.ko.toml: nav entry 'packs.md' has no file" in err
 
 
+def _anchor(heading: str) -> str:
+    """Zensical's anchor for a heading: an explicit ``{#id}``, else a slug of the text."""
+    explicit = re.search(r"\{#([\w-]+)\}\s*$", heading)
+    return explicit.group(1) if explicit else re.sub(r"\W+", "-", heading.lower()).strip("-")
+
+
 def _fake_docs_build(root: Path, sites) -> None:
     """Stand-in for Zensical: one index.html per docs page, with its headings as anchors."""
     for s in sites:
         for page in s.pages:
             out = s.site_dir / page.path.removesuffix(".md").removesuffix("index") / "index.html"
             out.parent.mkdir(parents=True, exist_ok=True)
-            ids = re.findall(r"^#+ (.+)$", page.text, flags=re.M)
+            ids = [_anchor(h) for h in re.findall(r"^#+ (.+)$", page.text, flags=re.M)]
             out.write_text("".join(f'<h2 id="{i}"></h2>' for i in ids), encoding="utf-8")
 
 
