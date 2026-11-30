@@ -178,6 +178,19 @@ def test_tags_show_mapping_status(vulnerable: tuple[RunResult, HaechiConfig]) ->
     assert "https://www.law.go.kr/" in markdown
 
 
+def test_bundled_mappings_in_the_report(vulnerable: tuple[RunResult, HaechiConfig]) -> None:
+    from haechi.mappings import report_mappings
+
+    result, cfg = vulnerable
+    report = build_report(result, cfg, generated_at=WHEN, mappings=report_mappings())
+    tags = {g["key"]: g["mapping"] for g in report["groups"]["tag"]}
+    assert tags["pipa:unique-identifier"]["status"] == "draft"
+    assert tags["pipa:unique-identifier"]["references"]
+    markdown = render_markdown(report)
+    assert "(https://www.law.go.kr/법령/개인정보보호법/제24조의2)" in markdown
+    assert "법적 판단이 아닙니다" in markdown
+
+
 # --- gate -------------------------------------------------------------------------------
 
 

@@ -9,6 +9,7 @@ import yaml
 
 from haechi.config import parse_model, read_structured
 from haechi.errors import ConfigError
+from haechi.mappings import check_tags
 from haechi.plugins.schema import Pack
 
 
@@ -21,7 +22,7 @@ def load_pack(ref: str, base_dir: str | Path = ".") -> Pack:
     """``ref`` is a bundled pack id (``kr-pii``) or a path to a ``.yaml`` file."""
     if ref.endswith((".yaml", ".yml")):
         path = Path(base_dir) / ref
-        return parse_model(Pack, read_structured(path), str(path))
+        return _checked(parse_model(Pack, read_structured(path), str(path)), str(path))
     if ref not in bundled_pack_ids():
         raise ConfigError(
             f"알 수 없는 플러그인입니다: {ref} (내장: {', '.join(bundled_pack_ids())})",
@@ -32,6 +33,11 @@ def load_pack(ref: str, base_dir: str | Path = ".") -> Pack:
     pack = parse_model(Pack, data, f"packs/{ref}.yaml")
     if pack.id != ref:  # pragma: no cover - guarded by tests on bundled packs
         raise ConfigError(f"팩 id 불일치: {pack.id} != {ref}", f"Pack id mismatch: {pack.id}")
+    return _checked(pack, f"packs/{ref}.yaml")
+
+
+def _checked(pack: Pack, source: str) -> Pack:
+    check_tags([*pack.tags, *(t for c in pack.cases for t in c.tags)], source)
     return pack
 
 

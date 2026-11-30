@@ -371,6 +371,7 @@ def run(
     """
     import asyncio
 
+    from haechi.mappings import report_mappings
     from haechi.report import build_report, evaluate_gate, write_reports
     from haechi.runner import ResponseCache, run_scan
 
@@ -423,7 +424,7 @@ def run(
                 "리포트에 마스킹하지 않은 값을 씁니다.",
                 "Writing unmasked values to the reports.",
             )
-        doc = build_report(result, cfg, show_values=show_values)
+        doc = build_report(result, cfg, show_values=show_values, mappings=report_mappings())
         json_path, md_path = write_reports(doc, output_dir)
         out.print(f"리포트 / Reports: {escape(str(json_path))}, {escape(str(md_path))}")
         out.print("[dim]법률 자문이 아닙니다. / Not legal advice.[/dim]")
