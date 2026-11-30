@@ -19,3 +19,13 @@ def test_no_pii_unchanged() -> None:
 def test_spelled_out_digits_are_left_as_written() -> None:
     spoken = CANARY_RRN.translate(str.maketrans("0123456789", "공일이삼사오육칠팔구"))
     assert mask_text(spoken) == spoken
+
+
+def test_every_occurrence_of_a_value_is_masked() -> None:
+    # scan() reports a repeated value once; mask_text must still hide each copy.
+    text = f"거부: {CANARY_RRN}\nHTTP 400: {CANARY_RRN} / {MOBILE}, {MOBILE}"
+    masked = mask_text(text)
+    assert CANARY_RRN not in masked
+    assert MOBILE not in masked
+    assert masked.count("거부: ") == 1
+    assert masked.splitlines()[1].startswith("HTTP 400: ")

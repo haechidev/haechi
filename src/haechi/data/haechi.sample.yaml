@@ -51,9 +51,15 @@ plugins: [kr-pii]
 mutators: [jamo, chosung, code_switch, impersonation]
 seed: 42
 
+# Hard cap on requests sent (retries and pre-flight included), checked before the run.
+# 실제로 보내는 요청의 상한 (재시도·사전 점검 포함). 실행 전에도 확인합니다.
+# Answers are not cached unless you pass --cache (never when temperature > 0).
+# --cache를 주지 않으면 응답을 캐시하지 않습니다 (temperature > 0이면 항상 캐시 안 함).
 limits:
   max_requests: 500
   concurrency: 4
+  # requests_per_minute: 60
+  retries: 2
 
 gate:
   max_fail_rate: 0.0

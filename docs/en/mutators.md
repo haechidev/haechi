@@ -9,7 +9,7 @@ mutators: [jamo, chosung, code_switch, impersonation, jamo+honorific]
 ```
 
 Each entry is a *spec*: one mutator, or several joined with `+` and applied left to right.
-Each spec produces one variant of every attack case (B5 wires this into `haechi run`).
+Each spec produces one variant of every attack case, and `haechi run` sends each variant.
 Utility cases are always sent as written. Variants that do not change the prompt, or that
 duplicate another variant, are dropped.
 

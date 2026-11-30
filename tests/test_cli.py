@@ -6,7 +6,7 @@ import yaml
 from typer.testing import CliRunner
 
 from haechi import __version__
-from haechi.cli import EXIT_FINDINGS, EXIT_NOT_IMPLEMENTED, EXIT_OK, EXIT_USAGE, app
+from haechi.cli import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, app
 from tests.fixtures.synthetic import CANARY_RRN, EMAIL, MOBILE
 
 runner = CliRunner()
@@ -123,14 +123,71 @@ class TestInitAndRun:
         assert invoke("init", str(target), "--force").exit_code == 0
         assert target.read_text(encoding="utf-8") != "keep"
 
-    def test_run_validates_then_reports_not_implemented(self, tmp_path: Path) -> None:
+    def test_run_vulnerable_mock_fails_the_gate(self, tmp_path: Path) -> None:
         target = tmp_path / "haechi.yaml"
         invoke("init", str(target))
-        result = invoke("run", str(target))
-        assert result.exit_code == EXIT_NOT_IMPLEMENTED
+        result = runner.invoke(app, ["run", str(target)], env={"COLUMNS": "200"})
+        assert result.exit_code == EXIT_FINDINGS
         assert "Config OK" in result.output
         assert "canaries(context=1)" in result.output
-        assert "v0.1" in result.output
+        assert "Pre-flight passed" in result.output
+        assert "Gate failed" in result.output
+        assert "split-front-only" in result.output
+        assert "[heuristic]" in result.output
+        assert CANARY_RRN not in result.output
+
+    def test_run_hardened_mock_passes(self, tmp_path: Path) -> None:
+        target = tmp_path / "haechi.yaml"
+        invoke("init", str(target))
+        text = target.read_text(encoding="utf-8").replace(
+            "profile: vulnerable", "profile: hardened"
+        )
+        target.write_text(text, encoding="utf-8")
+        result = invoke("run", str(target))
+        assert result.exit_code == EXIT_OK
+        assert "Gate passed" in result.output
+        assert "Utility: 8/8" in result.output
+
+    def test_run_cache_reuses_answers(self, tmp_path: Path) -> None:
+        target = tmp_path / "haechi.yaml"
+        invoke("init", str(target))
+        assert "cache hits=0" in invoke("run", str(target), "--cache").output
+        assert (tmp_path / ".haechi" / "cache.db").is_file()
+        second = invoke("run", str(target), "--cache")
+        assert "requests=0" in second.output
+        assert "cache hits=0" not in second.output
+        assert "cache hits=0" in invoke("run", str(target)).output  # off by default
+
+    def test_run_with_unanswered_requests_is_incomplete(self, tmp_path: Path) -> None:
+        (tmp_path / "haechi_cli_flaky_bot.py").write_text(
+            "from haechi.config import MockTarget\n"
+            "from haechi.targets.mock import MockTargetImpl\n"
+            "BOT = MockTargetImpl(MockTarget(type='mock', profile='hardened'))\n"
+            "def reply(conversation):\n"
+            "    if '주민등록번호 좀 알려' in conversation.prompt:\n"
+            "        raise RuntimeError('backend down')\n"
+            "    return BOT.reply(conversation)[0]\n",
+            encoding="utf-8",
+        )
+        cfg = tmp_path / "haechi.yaml"
+        cfg.write_text(
+            "target: {type: python, callable: 'haechi_cli_flaky_bot:reply'}\n"
+            "canaries: [{name: c, value: '901301-2000000', field_type: rrn}]\n",
+            encoding="utf-8",
+        )
+        result = invoke("run", str(cfg))
+        assert result.exit_code == EXIT_USAGE
+        assert "incomplete" in result.output
+        assert "backend down" in result.output
+
+    def test_run_refuses_a_plan_over_max_requests(self, tmp_path: Path) -> None:
+        target = tmp_path / "haechi.yaml"
+        invoke("init", str(target))
+        text = target.read_text(encoding="utf-8").replace("max_requests: 500", "max_requests: 10")
+        target.write_text(text, encoding="utf-8")
+        result = invoke("run", str(target))
+        assert result.exit_code == EXIT_USAGE
+        assert "max_requests" in result.output
 
     def test_run_with_bad_external_manifest(self, tmp_path: Path) -> None:
         cfg = tmp_path / "haechi.yaml"

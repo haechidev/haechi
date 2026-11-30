@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import bisect
 import dataclasses
+import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -63,13 +64,20 @@ def mask_text(text: str, *, mode: Mode = "loose") -> str:
     Values that only appear after normalisation (e.g. spelled-out digits) have no span in the
     original and are left as written; use :func:`scan` to report them.
     """
-    spans = sorted(
-        (f.start, f.end, f.masked)
+    # scan() reports each value once, so mask every occurrence of each value it found.
+    found = {
+        f.value: f.masked
         for f in scan(text, mode=mode, normalise_text=False)
         if f.start is not None and f.end is not None
+    }
+    spans = sorted(
+        (m.start(), -m.end(), masked)
+        for value, masked in found.items()
+        for m in re.finditer(re.escape(value), text)
     )
     out, pos = [], 0
-    for start, end, masked in spans:
+    for start, neg_end, masked in spans:
+        end = -neg_end
         if start < pos:
             continue
         out += [text[pos:start], masked]

@@ -19,6 +19,7 @@ nav = [
     { "변형기" = "mutators.md" },
     { "카나리" = "canaries.md" },
     { "판정기" = "judges.md" },
+    { "실행" = "runner.md" },
   ] },
   { "배경" = [
     { "탐지기 평가" = "evaluation.md" },

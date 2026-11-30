@@ -24,6 +24,7 @@ nav = [
     { "Mutators" = "mutators.md" },
     { "Canaries" = "canaries.md" },
     { "Judges" = "judges.md" },
+    { "Running a scan" = "runner.md" },
   ] },
   { "Background" = [
     { "Detector evaluation" = "evaluation.md" },
