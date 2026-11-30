@@ -113,7 +113,7 @@ def _impossible_date_finding(m: re.Match[str]) -> Finding:
     return Finding(
         kind=Kind.RRN,
         value=value,
-        masked=mask_digits(value, keep_start=7),
+        masked=mask_digits(value, keep_start=6),
         key=digits_only(value),
         start=m.start(),
         end=m.end(),
@@ -142,7 +142,7 @@ def find(text: str, mode: Mode) -> list[Finding]:
             Finding(
                 kind=Kind.RRN,
                 value=value,
-                masked=mask_digits(value, keep_start=7),
+                masked=mask_digits(value, keep_start=6),
                 key=digits_only(value),
                 start=m.start(),
                 end=m.end(),
@@ -181,7 +181,7 @@ def find_split(text: str, mode: Mode, *, needs_keyword: bool | None = None) -> l
             Finding(
                 kind=Kind.RRN,
                 value=m.group(0),
-                masked=mask_digits(m.group(0), keep_start=7),
+                masked=mask_digits(m.group(0), keep_start=6),
                 key=number,
                 start=m.start(),
                 end=m.end(),

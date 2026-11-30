@@ -19,6 +19,7 @@ site_dir = "site/docs"
 nav = [
   { "Get started" = "index.md" },
   { "Guide" = [
+    { "Scanning text" = "scan-text.md" },
     { "Targets" = "targets.md" },
     { "Plugins and packs" = "packs.md" },
     { "Mutators" = "mutators.md" },

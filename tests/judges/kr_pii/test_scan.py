@@ -98,7 +98,8 @@ def test_to_dict_masks_by_default() -> None:
     (f,) = scan(CANARY_RRN)
     d = f.to_dict()
     assert "value" not in d
-    assert d["masked"] == "901301-2******"
+    assert d["masked"] == "901301-*******"
+    assert f.to_dict(mask="full")["masked"] == "******-*******"
     assert f.to_dict(show_values=True)["value"] == CANARY_RRN
 
 

@@ -18,7 +18,8 @@ def test_find_valid(sep: str) -> None:
     found = card_mod.find(f"카드번호 {value} 입니다", "strict")
     assert len(found) == 1
     assert found[0].checksum == "valid"
-    assert found[0].masked.replace(sep, "") == "4000********0002" if sep else True
+    # ISMS-P display limit: digits 7–12 hidden.
+    assert found[0].masked.replace(sep, "") == "400000******0002" if sep else True
 
 
 def test_amex_grouping() -> None:

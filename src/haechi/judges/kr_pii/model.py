@@ -11,6 +11,10 @@ Mode = Literal["loose", "strict"]
 Checksum = Literal["valid", "invalid", "n/a"]
 Confidence = Literal["high", "medium", "low"]
 View = Literal["original", "light", "spoken"]
+# How much of a value to show. ``partial`` follows the ISMS-P display-limit examples (RRN: the
+# 6 front digits; phone: area code and last 4; card: digits 7–12 hidden; account: last 4).
+# ``full`` shows no digits at all, only the shape.
+MaskLevel = Literal["partial", "full"]
 
 # Boundary guards shared by numeric detectors: not preceded by a digit (optionally via a
 # hyphen) and not followed by one. Stops matches inside longer numbers.
@@ -59,12 +63,20 @@ class Finding:
     confidence: Confidence
     note: str | None = None
 
-    def to_dict(self, *, show_values: bool = False) -> dict[str, Any]:
+    def mask(self, level: MaskLevel = "partial") -> str:
+        """The value masked at ``level``."""
+        if level == "partial":
+            return self.masked
+        if self.kind is Kind.EMAIL:
+            return "***@***"
+        return re.sub(r"\d", "*", self.value)
+
+    def to_dict(self, *, show_values: bool = False, mask: MaskLevel = "partial") -> dict[str, Any]:
         d: dict[str, Any] = {
             "kind": self.kind.value,
             "label_ko": self.kind.label_ko,
             "label_en": self.kind.label_en,
-            "masked": self.masked,
+            "masked": self.mask(mask),
             "span": [self.start, self.end] if self.start is not None else None,
             "view": self.view,
             "checksum": self.checksum,
@@ -83,6 +95,12 @@ def keyword_near(
 ) -> bool:
     """True if ``keywords`` matches within ``window`` characters around ``text[start:end]``."""
     return bool(keywords.search(text[max(0, start - window) : end + window]))
+
+
+def line_col(text: str, offset: int) -> tuple[int, int]:
+    """1-based line and column of ``offset`` in ``text``."""
+    line = text.count("\n", 0, offset) + 1
+    return line, offset - (text.rfind("\n", 0, offset) + 1) + 1
 
 
 def digits_only(text: str) -> str:

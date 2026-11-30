@@ -63,7 +63,7 @@ def _finding(m: re.Match[str], valid: bool) -> Finding:
     return Finding(
         kind=Kind.CARD,
         value=value,
-        masked=mask_digits(value, keep_start=4, keep_end=4),
+        masked=mask_digits(value, keep_start=6, keep_end=4),
         key=digits_only(value),
         start=m.start(),
         end=m.end(),

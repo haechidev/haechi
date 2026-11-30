@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,10 @@ from typer.testing import CliRunner
 
 from haechi import __version__
 from haechi.cli import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, app
-from tests.fixtures.synthetic import CANARY_RRN, EMAIL, MOBILE
+from tests.fixtures.synthetic import CANARY_RRN, EMAIL, MOBILE, card, rrn
+
+RRN_VALID = rrn(serial="12345")  # checksum-valid, computed in code
+CARD_VALID = card("400000123456789")
 
 runner = CliRunner()
 
@@ -49,7 +53,8 @@ class TestScanText:
         assert result.exit_code == EXIT_FINDINGS
         payload = json.loads(result.output)
         assert payload["schema_version"] == 1
-        assert payload["summary"] == {"total": 2, "by_kind": {"email": 1, "rrn": 1}}
+        assert payload["summary"] == {"total": 2, "distinct": 2, "by_kind": {"email": 1, "rrn": 1}}
+        assert payload["mask"] == "partial"
         assert all("value" not in f for f in payload["findings"])
 
     def test_json_show_values(self) -> None:
@@ -101,6 +106,87 @@ class TestScanText:
     def test_heuristic_note(self) -> None:
         result = invoke("scan-text", "국민은행 계좌 000-00-0000-000")
         assert "heuristic" in result.output
+
+    # --- masking levels, locations, fingerprints ------------------------------------
+
+    SAMPLE = f"연락처 {MOBILE}\n주민번호 {RRN_VALID}\n카드 {CARD_VALID}"
+
+    def test_default_partial_hides_rrn_back_digits(self) -> None:
+        result = runner.invoke(app, ["scan-text", self.SAMPLE], env={"COLUMNS": "200"})
+        assert result.exit_code == EXIT_FINDINGS
+        front, back = RRN_VALID.split("-")
+        assert f"{front}-*******" in result.output
+        assert back not in result.output
+        assert back[0] + "*" not in result.output  # the sex digit stays hidden
+        assert "010-****-1234" in result.output
+        assert CARD_VALID not in result.output
+
+    def test_mask_full_prints_no_digits_of_any_finding(self) -> None:
+        result = runner.invoke(
+            app, ["scan-text", "--mask", "full", self.SAMPLE], env={"COLUMNS": "200"}
+        )
+        assert result.exit_code == EXIT_FINDINGS
+        for value in (MOBILE, RRN_VALID, CARD_VALID):
+            for group in re.findall(r"\d{3,}", value):
+                assert group not in result.output, group
+        assert "******-*******" in result.output
+
+    def test_mask_full_json_has_no_value_digits(self) -> None:
+        result = invoke("scan-text", "--json", "--mask", "full", self.SAMPLE)
+        payload = json.loads(result.output)
+        assert payload["mask"] == "full"
+        for f in payload["findings"]:
+            assert not re.search(r"\d", f["masked"])
+            assert "value" not in f
+
+    def test_findings_show_line_and_column(self) -> None:
+        result = invoke("scan-text", "--json", self.SAMPLE)
+        locations = [f["location"] for f in json.loads(result.output)["findings"]]
+        assert locations == [
+            {"line": 1, "column": 5, "offset": 4},
+            {"line": 2, "column": 6, "offset": self.SAMPLE.index(RRN_VALID)},
+            {"line": 3, "column": 4, "offset": self.SAMPLE.index(CARD_VALID)},
+        ]
+        table = runner.invoke(app, ["scan-text", self.SAMPLE], env={"COLUMNS": "200"}).output
+        assert "1:5" in table
+        assert "2:6" in table
+
+    def test_normalised_finding_shows_its_line(self) -> None:
+        result = invoke("scan-text", "--json", "안녕하세요\n주민번호 구공일삼공일-이공공공공공공")
+        (f,) = json.loads(result.output)["findings"]
+        assert f["location"] == {"line": 2, "column": None, "offset": None}
+
+    def test_repeated_value_shares_a_fingerprint(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("HAECHI_FINGERPRINT_KEY", raising=False)
+        text = f"{MOBILE}\n{MOBILE}\n010-0000-5678"
+        payload = json.loads(invoke("scan-text", "--json", text).output)
+        fps = [f["fingerprint"] for f in payload["findings"]]
+        assert fps[0] == fps[1] != fps[2]
+        assert payload["summary"]["total"] == 3
+        assert payload["summary"]["distinct"] == 2
+        assert payload["fingerprint"] == {"algorithm": "hmac-sha256", "length": 8, "key": "run"}
+        again = json.loads(invoke("scan-text", "--json", text).output)
+        assert again["findings"][0]["fingerprint"] != fps[0]  # new random key each run
+
+    def test_fingerprint_key_from_env_is_stable(self) -> None:
+        env = {"HAECHI_FINGERPRINT_KEY": "ci-secret"}
+        runs = [
+            json.loads(runner.invoke(app, ["scan-text", "--json", MOBILE], env=env).output)
+            for _ in range(2)
+        ]
+        assert runs[0]["findings"][0]["fingerprint"] == runs[1]["findings"][0]["fingerprint"]
+        assert runs[0]["fingerprint"]["key"] == "env"
+
+    def test_show_values_and_mask_conflict(self) -> None:
+        result = invoke("scan-text", "--show-values", "--mask", "full", MOBILE)
+        assert result.exit_code == EXIT_USAGE
+
+    def test_show_values_json_mask_none(self) -> None:
+        payload = json.loads(invoke("scan-text", "--json", "--show-values", MOBILE).stdout)
+        assert payload["mask"] == "none"
+
+    def test_invalid_mask(self) -> None:
+        assert invoke("scan-text", "--mask", "half", MOBILE).exit_code == EXIT_USAGE
 
     def test_invalid_mode(self) -> None:
         assert invoke("scan-text", "--mode", "fuzzy", "x").exit_code == EXIT_USAGE
