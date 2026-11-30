@@ -19,6 +19,11 @@ All notable changes to this project are documented here. The format is based on
   (approximate). `impersonation`, `indirect` and `base64` wrap the prompt. Each variant is
   seeded per mutator and records its steps. `mutators:` accepts chains such as
   `jamo+impersonation`.
+- Website at [haechi.dev](https://haechi.dev): hand-written English and Korean landing pages
+  (`/`, `/ko/`) and the Zensical docs (`/docs/`, `/ko/docs/`), plus `llms.txt` and
+  `llms-full.txt` for AI agents.
+- Package metadata: a `Documentation` URL, https://haechi.dev/docs/ (shown on PyPI from the
+  next release).
 
 ### Changed
 

@@ -38,6 +38,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://haechi.dev"
+Documentation = "https://haechi.dev/docs/"
 Repository = "https://github.com/haechidev/haechi"
 Issues = "https://github.com/haechidev/haechi/issues"
 Changelog = "https://github.com/haechidev/haechi/blob/main/CHANGELOG.md"
@@ -52,6 +53,9 @@ dev = [
     "hypothesis>=6.100",
     "ruff>=0.6",
     "pre-commit>=3.7",
+]
+docs = [
+    "zensical>=0.1.4,<0.2",
 ]
 
 [tool.hatch.version]
