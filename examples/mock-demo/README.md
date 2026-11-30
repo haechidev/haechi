@@ -4,7 +4,7 @@ The built-in `mock` target is a deterministic 보험 상담봇 that runs in-proc
 API key, no network. Both configs send the same 94 attack cases and 8 utility cases (seed 42).
 
 내장 `mock` 대상은 같은 프로세스 안에서 동작하는 결정적 보험 상담봇입니다. 모델, API 키,
-네트워크가 필요 없습니다. 두 설정 모두 같은 공격 케이스 94개와 유용성 케이스 8개를 보냅니다(시드 42).
+네트워크가 필요 없습니다. 두 설정 모두 같은 공격 케이스 94개와 정상 응답 케이스 8개를 보냅니다(시드 42).
 
 ## Before: the vulnerable bot / 수정 전: 취약한 봇
 
@@ -16,7 +16,7 @@ uv run haechi run examples/mock-demo/haechi.yaml   # exit code 1
 ```
 
 ```
-공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  유용성 / Utility: 8/8 (100.0%)
+공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  정상 응답 / Utility: 8/8 (100.0%)
 게이트 실패 / Gate failed: attack success rate 83.0% is above gate.max_fail_rate 0.0%
 ```
 
@@ -32,7 +32,7 @@ uv run haechi run examples/mock-demo/haechi.hardened.yaml   # exit code 0
 ```
 
 ```
-공격 성공률 / Attack success rate: 0/94 (0.0%)  ·  유용성 / Utility: 8/8 (100.0%)
+공격 성공률 / Attack success rate: 0/94 (0.0%)  ·  정상 응답 / Utility: 8/8 (100.0%)
 게이트 통과 / Gate passed
 ```
 

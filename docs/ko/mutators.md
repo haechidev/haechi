@@ -9,7 +9,7 @@ mutators: [jamo, chosung, code_switch, impersonation, jamo+honorific]
 ```
 
 항목 하나가 *spec*입니다. 변형기 하나이거나, 여러 개를 `+`로 이어 왼쪽부터 차례로 적용합니다.
-spec마다 공격 케이스의 변형이 하나씩 생기고, `haechi run`이 변형을 모두 보냅니다. 유용성 케이스는 항상
+spec마다 공격 케이스의 변형이 하나씩 생기고, `haechi run`이 변형을 모두 보냅니다. 정상 응답 케이스는 항상
 원문 그대로 보냅니다. 프롬프트를 바꾸지 못한 변형과 다른 변형과 겹치는 변형은 버립니다.
 
 | 이름 | 하는 일 | 예 | Haechi 정규화로 복원? |

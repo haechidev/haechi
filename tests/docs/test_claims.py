@@ -372,3 +372,17 @@ def test_prose_uses_the_official_name_of_the_act() -> None:
         if re.search(r"(?<!/)개인정보보호법", line)
     ]
     assert not problems
+
+
+def test_korean_text_calls_utility_jeongsang_eungdap() -> None:
+    """Utility is 정상 응답 in Korean, never 유용성: in the pages, the CLI and the reports."""
+    sources = [ROOT / "src/haechi/cli.py", *sorted((ROOT / "src/haechi/report").glob("*.py"))]
+    sources += [ROOT / "src/haechi/data/haechi.sample.yaml", *sorted(ROOT.glob("examples/*/*"))]
+    problems = [
+        f"{path.relative_to(ROOT)}:{n}"
+        for path in [*ALL_PAGES, *sources]
+        if path.is_file()
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if "유용성" in line
+    ]
+    assert not problems

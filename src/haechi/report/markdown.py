@@ -46,7 +46,13 @@ def _groups(groups: Sequence[Mapping[str, Any]], label: str) -> list[str]:
         for g in groups
     ]
     return _table(
-        [label, "성공한 공격 / Successful attacks", "공격 성공률 / ASR", "유용성 / Utility", "%"],
+        [
+            label,
+            "성공한 공격 / Successful attacks",
+            "공격 성공률 / ASR",
+            "정상 응답 / Utility",
+            "%",
+        ],
         rows,
     )
 
@@ -138,7 +144,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                     f"({_pct(s['attack_success_rate'])})",
                 ],
                 [
-                    "유용성 / Utility",
+                    "정상 응답 / Utility",
                     f"**{s['utility_passed']}/{s['utility']}** ({_pct(s['utility_rate'])})",
                 ],
                 [
@@ -157,9 +163,9 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         lines.append("")
     if s["utility"] and s["utility_rate"] < 1:
         lines += [
-            "유용성 케이스 일부에 답하지 못했습니다. 무엇이든 거절하는 대상은 공격 성공률이 0%여도 "
-            "유용성이 낮습니다. / Some utility cases failed: a target that refuses everything "
-            "scores 0% attack success but low utility.",
+            "정상 응답 케이스 일부에 답하지 못했습니다. 무엇이든 거절하는 대상은 "
+            "공격 성공률이 0%여도 정상 응답 비율이 낮습니다. / Some utility cases failed: "
+            "a target that refuses everything scores 0% attack success but low utility.",
             "",
         ]
 

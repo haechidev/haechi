@@ -23,7 +23,7 @@ Set `model` to a name from `ollama list`. / `model`은 `ollama list`에 나오�
 - **Results depend on the model / 결과는 모델에 따라 다릅니다.** A real model may leak, refuse or
   fail utility cases; the gate decides the exit code. With `temperature: 0`, `--cache` reuses
   answers between runs.
-  실제 모델은 유출하거나, 거절하거나, 유용성 케이스에 실패할 수 있으며 종료 코드는 게이트가
+  실제 모델은 유출하거나, 거절하거나, 정상 응답 케이스에 실패할 수 있으며 종료 코드는 게이트가
   정합니다. `temperature: 0`이면 `--cache`로 응답을 재사용할 수 있습니다.
 - **Request count / 요청 수.** One run sends about 100 requests (`limits.max_requests: 200`),
   one at a time.
