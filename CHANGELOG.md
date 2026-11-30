@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- Regulation mappings (`src/haechi/mappings/`): `pipa.yaml` maps `pipa:third-party-disclosure`
+  and `pipa:unique-identifier` to articles of 개인정보 보호법 (법률 제21445호) with verbatim
+  excerpts from law.go.kr; `owasp-llm.yaml` maps LLM01 and LLM02 to the 2026 OWASP Top 10 for
+  LLM Applications. Every entry is `draft` until reviewed. A reviewed entry must name its
+  reviewer, date and the law version it was checked against, and stops loading when the
+  source version changes. Packs with a `pipa:` or `owasp-llm:` tag that has no entry do not
+  load. Reports show each tag's status, articles and links.
 - Packs (schema version 1) with `attack` and `utility` cases, seeded and content-addressed
   case generation from the planted context, and the bundled `kr-pii` pack: 20 Korean-native
   attacks in 8 categories plus 8 utility cases. `plugins:` accepts pack file paths.
