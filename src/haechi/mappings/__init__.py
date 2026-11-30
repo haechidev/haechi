@@ -16,6 +16,7 @@ Rules the loader enforces:
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from datetime import date
 from functools import cache
@@ -48,9 +49,14 @@ class Source(_Model):
     retrieved: date
 
 
+_ARTICLE = re.compile(r"제\d+조(의\d+)?")  # 제17조, 제24조의2
+_CLAUSE = r"^(제\d+항)?(제\d+호)?$"  # 제1항, 제2호, 제1항제2호
+
+
 class Reference(_Model):
     id: _Text  # e.g. "제17조", "LLM02:2026"
-    clause: str | None = None  # e.g. "제1항", "제2호"
+    # The paragraph (항) and/or item (호) in words, e.g. "제1항", "제2호", never "①".
+    clause: Annotated[str, Field(min_length=3, pattern=_CLAUSE)] | None = None
     heading: _Text
     url: _Text
     excerpt: _Text  # verbatim from the source
@@ -110,6 +116,13 @@ class MappingFile(_Model):
         if dupes:
             raise ValueError(f"duplicate tags: {', '.join(dupes)}")
         for e in self.entries:
+            if self.framework == "pipa":
+                for r in (*e.references, *e.also_relevant):
+                    if not _ARTICLE.fullmatch(r.id):
+                        raise ValueError(
+                            f"{e.tag}: reference id '{r.id}' must be an article such as "
+                            "제17조 or 제24조의2; put the 항/호 in 'clause'"
+                        )
             if e.tag.split(":", 1)[0] != self.framework:
                 raise ValueError(f"{e.tag}: tag is not in the '{self.framework}' namespace")
             if e.status == "reviewed" and e.reviewed_version != self.source.version:
