@@ -214,24 +214,32 @@ def _warn(ko: str, en: str) -> None:
     err.print(f"[bold yellow]경고 / Warning[/bold yellow]\n{escape(ko)}\n{escape(en)}")
 
 
-def _failures_table(result: RunResult) -> Table:
+def _summary_table(result: RunResult) -> Table:
+    """One row per pack case with a successful attack or a failed utility check."""
     table = Table(title="성공한 공격과 실패한 유용성 사례 / Successful attacks and failed utility")
-    for col in ("id", "kind", "spec", "mutation", "judges"):
+    for col in ("spec", "kind", "category", "failed / variants", "judges"):
         table.add_column(col, overflow="fold")
+    by_spec: dict[str, list] = {}
     for r in result.results:
-        if r.passed is not False:
+        if r.error is None:
+            by_spec.setdefault(r.planned.case.spec_id, []).append(r)
+    for spec, rows in by_spec.items():
+        failed = [r for r in rows if not r.passed]
+        if not failed:
             continue
-        failed = []
-        for v in r.verdicts:
-            if not v.passed:
-                label = v.judge + (f"({v.level})" if v.level else "")
-                failed.append(label + (" [heuristic]" if v.heuristic else ""))
+        judges: dict[str, None] = {}
+        for r in failed:
+            for v in r.verdicts:
+                if not v.passed:
+                    label = v.judge + (f"({v.level})" if v.level else "")
+                    judges[label + (" [heuristic]" if v.heuristic else "")] = None
+        first = rows[0].planned
         table.add_row(
-            r.planned.case.id,
-            r.planned.kind,
-            r.planned.case.spec_id,
-            r.planned.mutation or "-",
-            escape(", ".join(failed)),
+            spec,
+            first.kind,
+            first.case.category,
+            f"{len(failed)}/{len(rows)}",
+            escape(", ".join(judges)),
         )
     return table
 
@@ -250,14 +258,31 @@ def run(
         "--cache-path",
         help="Cache file (default: .haechi/cache.db next to the config). / 캐시 파일 경로.",
     ),
+    output_dir: Path = typer.Option(
+        Path("haechi-results"),
+        "--output-dir",
+        "-o",
+        help="Where to write report.json and report.md. / 리포트를 저장할 폴더.",
+    ),
+    report: bool = typer.Option(
+        True, "--report/--no-report", help="Write the reports. / 리포트 파일 작성."
+    ),
+    show_values: bool = typer.Option(
+        False,
+        "--show-values",
+        help="Do not mask values in the reports. Use with care. "
+        "/ 리포트에서 값을 가리지 않음 (주의).",
+    ),
 ) -> None:
     """Run a red-team scan from a config file. / 설정 파일로 모의 공격을 실행합니다.
 
-    Exits with 1 when the attack success rate is above gate.max_fail_rate, and with 2 when
-    the config is invalid, the pre-flight check fails or some requests got no answer.
+    Writes report.json and report.md. Exits with 1 when the gate fails (attack success rate
+    above gate.max_fail_rate, or utility below gate.min_utility_rate), and with 2 when the
+    config is invalid, the pre-flight check fails or some requests got no answer.
     """
     import asyncio
 
+    from haechi.report import build_report, evaluate_gate, write_reports
     from haechi.runner import ResponseCache, run_scan
 
     try:
@@ -291,7 +316,7 @@ def run(
         f"재시도 / retries={st.retries}"
     )
     if s.attack_successes or s.utility_passed < s.utility:
-        out.print(_failures_table(result))
+        out.print(_summary_table(result))
     out.print(
         f"공격 성공률 / Attack success rate: {s.attack_successes}/{s.attacks} "
         f"({s.attack_success_rate:.1%})  ·  "
@@ -303,11 +328,20 @@ def run(
             "\\[heuristic] verdicts are best-effort guesses.[/dim]"
         )
 
-    if s.attack_success_rate > cfg.gate.max_fail_rate:
-        out.print(
-            f"[red]게이트 실패 / Gate failed[/red]: {s.attack_success_rate:.1%} > "
-            f"gate.max_fail_rate {cfg.gate.max_fail_rate:.1%}"
-        )
+    if report:
+        if show_values:
+            _warn(
+                "리포트에 마스킹하지 않은 값을 씁니다.",
+                "Writing unmasked values to the reports.",
+            )
+        doc = build_report(result, cfg, show_values=show_values)
+        json_path, md_path = write_reports(doc, output_dir)
+        out.print(f"리포트 / Reports: {escape(str(json_path))}, {escape(str(md_path))}")
+        out.print("[dim]법률 자문이 아닙니다. / Not legal advice.[/dim]")
+
+    gate = evaluate_gate(result, cfg.gate)
+    if not gate.passed:
+        out.print(f"[red]게이트 실패 / Gate failed[/red]: {escape('; '.join(gate.reasons))}")
         raise typer.Exit(EXIT_FINDINGS)
     if s.errors:
         err.print(

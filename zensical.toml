@@ -25,6 +25,7 @@ nav = [
     { "Canaries" = "canaries.md" },
     { "Judges" = "judges.md" },
     { "Running a scan" = "runner.md" },
+    { "Reports" = "reports.md" },
   ] },
   { "Background" = [
     { "Detector evaluation" = "evaluation.md" },
