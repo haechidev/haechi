@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- `examples/mock-demo`: the vulnerable and the hardened demo bot, a failing and a passing
+  run of the same cases (gate `min_utility_rate: 0.8`). `examples/ollama`: the same cases
+  against a local model through Ollama's OpenAI-compatible API.
 - Data handling page (`docs/{en,ko}/data-handling.md`), linked from the landing footer and
   the docs nav. It covers when Haechi makes network calls, what it writes to disk, masking
   and `--show-values`, and states that there is no telemetry. `tests/docs/test_claims.py`
