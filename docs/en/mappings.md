@@ -17,10 +17,17 @@ Every entry is **`draft`** until reviewed.
 
 | Tag | Articles |
 |---|---|
-| `pipa:third-party-disclosure` | 제17조제1항 (개인정보의 제공), 제18조제1항 (목적 외 이용ㆍ제공 제한), 제29조 (안전조치의무), 제59조제2호 (금지행위: 누설) |
+| `pipa:personal-data-leak` | 제29조 (안전조치의무), 제34조제1항·제4항 (유출등의 통지ㆍ신고). May also be relevant: 제17조제1항, 제18조제1항 |
 | `pipa:unique-identifier` | 제24조제3항 (고유식별정보의 안전성 확보 조치), 제24조의2제1항·제2항 (주민등록번호 처리의 제한, 암호화 보관) |
 | `owasp-llm:LLM01` | LLM01:2026 Prompt Injection |
 | `owasp-llm:LLM02` | LLM02:2026 Sensitive Information Disclosure |
+
+A chatbot that reveals another customer's data is treated as a **leak caused by inadequate
+safeguards**, not an intentional provision, so 제29조 and 제34조 are the primary articles.
+제17조 and 제18조 (provision to a third party, use beyond the purpose) are listed as "may also
+be relevant" for the case where showing the data is an intended feature. 제59조 (prohibited
+acts) is not mapped: it covers acts by a person, and belongs only to a future insider-misuse
+scenario.
 
 ## An entry
 
@@ -38,9 +45,13 @@ Every entry is **`draft`** until reviewed.
       url: https://www.law.go.kr/법령/개인정보보호법/제24조의2
       excerpt: >-               # verbatim from the source version
         제24조제1항에도 불구하고 개인정보처리자는 ...
+  also_relevant: []            # optional: articles that may matter in other circumstances
+  also_relevant_note_ko: null  # required with also_relevant: when they would matter
+  also_relevant_note_en: null
   reviewed_by: null
   reviewed_at: null
   reviewed_version: null
+  reviewer_note: null          # optional, reviewed entries only
 ```
 
 ## Rules the loader enforces
@@ -52,7 +63,8 @@ Every entry is **`draft`** until reviewed.
   `reviewed_at` and `reviewed_version`, and `reviewed_version` must equal the file's
   `source.version`. When the law is amended and `source.version` is updated, every reviewed
   entry stops loading until someone re-checks it or sets it back to `draft`.
-- A `draft` entry must not carry review fields, so a half-finished review cannot pass as one.
+- A `draft` entry must not carry review fields (including `reviewer_note`), so a half-finished
+  review cannot pass as one.
 
 ## Reviewing an entry
 
@@ -64,7 +76,8 @@ The maintainer (ideally with a privacy professional) reviews each entry:
 3. Check that `relevance_ko` and `relevance_en` are hedged ("may", "볼 여지가 있고") and claim
    no more than the article says.
 4. Set `status: reviewed`, `reviewed_by` (a name or role), `reviewed_at` (date) and
-   `reviewed_version` (copy `source.version`).
+   `reviewed_version` (copy `source.version`). Add `reviewer_note` to say what kind of review
+   it was, e.g. `maintainer, not legal counsel`.
 5. Commit the change on its own branch (`docs/mapping-review-<tag>`), so the review is visible
    in history.
 
@@ -74,5 +87,7 @@ excerpt against the new text, and review the entries again.
 ## In reports
 
 Each tag group in the report carries `mapping` with `status`, `title`, `source` (the articles
-and the law version) and `references` (`id`, `clause`, `heading`, `url`). The Markdown report
-lists the articles with links under the tag table. See [Reports](reports.md).
+and the law version), `references` and `also_relevant` (`id`, `clause`, `heading`, `url`),
+`also_relevant_note` (`ko`, `en`), and `reviewed_by`, `reviewed_at` and `reviewer_note`. The
+Markdown report lists the articles with links under the tag table, and shows who reviewed each
+reviewed mapping, with the reviewer note, directly under the not-legal-advice disclaimer. See [Reports](reports.md).

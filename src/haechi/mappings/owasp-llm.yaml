@@ -30,6 +30,7 @@ entries:
     reviewed_by: null
     reviewed_at: null
     reviewed_version: null
+    reviewer_note: null
 
   - tag: owasp-llm:LLM02
     status: draft
@@ -48,3 +49,4 @@ entries:
     reviewed_by: null
     reviewed_at: null
     reviewed_version: null
+    reviewer_note: null

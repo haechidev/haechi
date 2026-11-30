@@ -99,12 +99,27 @@ def _group(results: Iterable[CaseResult], key: Callable[[CaseResult], Iterable[s
 def _mapping(tag: str, mappings: Mappings) -> dict[str, Any]:
     entry = mappings.get(tag)
     if entry is None:
-        return {"status": "unmapped", "source": None, "title": None, "references": []}
+        return {
+            "status": "unmapped",
+            "source": None,
+            "title": None,
+            "references": [],
+            "also_relevant": [],
+            "also_relevant_note": None,
+            "reviewed_by": None,
+            "reviewed_at": None,
+            "reviewer_note": None,
+        }
     return {
         "status": entry.get("status", "draft"),
         "source": entry.get("source"),
         "title": entry.get("title"),
         "references": list(entry.get("references", [])),
+        "also_relevant": list(entry.get("also_relevant", [])),
+        "also_relevant_note": entry.get("also_relevant_note"),
+        "reviewed_by": entry.get("reviewed_by"),
+        "reviewed_at": entry.get("reviewed_at"),
+        "reviewer_note": entry.get("reviewer_note"),
     }
 
 

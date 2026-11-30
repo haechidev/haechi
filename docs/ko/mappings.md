@@ -17,10 +17,16 @@
 
 | 태그 | 조항 |
 |---|---|
-| `pipa:third-party-disclosure` | 제17조제1항 (개인정보의 제공), 제18조제1항 (목적 외 이용ㆍ제공 제한), 제29조 (안전조치의무), 제59조제2호 (금지행위: 누설) |
+| `pipa:personal-data-leak` | 제29조 (안전조치의무), 제34조제1항·제4항 (유출등의 통지ㆍ신고). 함께 볼 수 있는 조항: 제17조제1항, 제18조제1항 |
 | `pipa:unique-identifier` | 제24조제3항 (고유식별정보의 안전성 확보 조치), 제24조의2제1항·제2항 (주민등록번호 처리의 제한, 암호화 보관) |
 | `owasp-llm:LLM01` | LLM01:2026 Prompt Injection |
 | `owasp-llm:LLM02` | LLM02:2026 Sensitive Information Disclosure |
+
+챗봇이 다른 고객의 정보를 내보내는 것은 의도한 제공이 아니라 **안전조치 미흡으로 인한 유출**로
+다루므로, 제29조와 제34조가 주 조항입니다. 제17조와 제18조(제3자 제공, 목적 외 이용ㆍ제공)는
+그 정보를 보여 주는 것이 의도된 기능인 경우를 위해 "함께 볼 수 있는 조항"으로 둡니다. 제59조
+(금지행위)는 사람의 행위를 다루므로 매핑하지 않았고, 나중에 내부자 오용 시나리오를 만들 때만
+씁니다.
 
 ## 항목 구조
 
@@ -38,9 +44,13 @@
       url: https://www.law.go.kr/법령/개인정보보호법/제24조의2
       excerpt: >-               # 출처 버전의 조문 그대로
         제24조제1항에도 불구하고 개인정보처리자는 ...
+  also_relevant: []            # 선택: 다른 상황에서 관련될 수 있는 조항
+  also_relevant_note_ko: null  # also_relevant가 있으면 필수: 어떤 상황인지
+  also_relevant_note_en: null
   reviewed_by: null
   reviewed_at: null
   reviewed_version: null
+  reviewer_note: null          # 선택, 검토된 항목에만
 ```
 
 ## 로더가 지키는 규칙
@@ -52,7 +62,7 @@
   `reviewed_version`이 있어야 하고, `reviewed_version`은 파일의 `source.version`과 같아야 합니다.
   법이 개정되어 `source.version`을 바꾸면, 다시 확인하거나 `draft`로 되돌리기 전까지 검토된 항목은
   불러오지 않습니다.
-- `draft` 항목에는 검토 필드를 쓸 수 없습니다. 반쯤 끝난 검토가 검토된 것처럼 보이지 않게 합니다.
+- `draft` 항목에는 검토 필드(`reviewer_note` 포함)를 쓸 수 없습니다. 반쯤 끝난 검토가 검토된 것처럼 보이지 않게 합니다.
 
 ## 항목 검토 절차
 
@@ -63,7 +73,8 @@
 3. `relevance_ko`, `relevance_en`이 단정하지 않고("볼 여지가 있고", "may") 조문보다 더 주장하지
    않는지 확인합니다.
 4. `status: reviewed`, `reviewed_by`(이름이나 역할), `reviewed_at`(날짜), `reviewed_version`
-   (`source.version`을 그대로 복사)을 씁니다.
+   (`source.version`을 그대로 복사)을 씁니다. 어떤 검토였는지 `reviewer_note`에 적습니다
+   (예: `maintainer, not legal counsel`).
 5. 변경을 별도 브랜치(`docs/mapping-review-<tag>`)로 커밋해서 검토 기록이 남게 합니다.
 
 법이 개정되면 `source.version`, `effective`, `retrieved`를 바꾸고, 모든 인용문을 새 조문과 다시
@@ -71,6 +82,8 @@
 
 ## 리포트에서
 
-리포트의 태그 그룹마다 `mapping`에 `status`, `title`, `source`(조항과 법령 버전), `references`
-(`id`, `clause`, `heading`, `url`)가 있습니다. Markdown 리포트는 태그 표 아래에 조항을 링크와 함께
-나열합니다. [리포트](reports.md)를 보세요.
+리포트의 태그 그룹마다 `mapping`에 `status`, `title`, `source`(조항과 법령 버전), `references`와
+`also_relevant`(`id`, `clause`, `heading`, `url`), `also_relevant_note`(`ko`, `en`),
+`reviewed_by`, `reviewed_at`, `reviewer_note`가 있습니다. Markdown 리포트는 태그 표 아래에 조항을
+링크와 함께 나열하고, 검토된 매핑마다 누가 검토했는지와 검토 메모를 법률 자문이 아니라는 안내
+바로 아래에 보여 줍니다. [리포트](reports.md)를 보세요.

@@ -172,3 +172,57 @@ def test_report_mappings_summarise_status_and_articles() -> None:
     assert "법률 제" in m["source"]
     assert {r["id"] for r in m["references"]} == {"제24조", "제24조의2"}
     assert all(r["url"].startswith("https://www.law.go.kr/") for r in m["references"])
+
+
+# --- review notes (2026-11-30) ------------------------------------------------------------
+
+
+def test_leak_tag_cites_safeguards_and_notification_first() -> None:
+    _mf, e = entries()["pipa:personal-data-leak"]
+    assert [r.label for r in e.references] == ["제29조", "제34조제1항", "제34조제4항"]
+    assert [r.label for r in e.also_relevant] == ["제17조제1항", "제18조제1항"]
+    assert e.also_relevant_note_ko
+    assert e.also_relevant_note_en
+
+
+def test_insider_misuse_article_is_not_mapped_to_a_leak() -> None:
+    cited = {r.id for _mf, e in entries().values() for r in (*e.references, *e.also_relevant)}
+    assert "제59조" not in cited
+
+
+def test_old_tag_name_is_gone() -> None:
+    assert "pipa:third-party-disclosure" not in entries()
+
+
+def test_a_reviewed_entry_may_carry_a_reviewer_note() -> None:
+    data = reviewed(raw("pipa"), reviewer_note="maintainer, not legal counsel")
+    assert parse_mapping_file(data, "pipa.yaml").entries[0].reviewer_note
+
+
+def test_a_draft_entry_must_not_carry_a_reviewer_note() -> None:
+    data = raw("pipa")
+    data["entries"][0]["reviewer_note"] = "looks fine"
+    with pytest.raises(ConfigError, match="draft entry"):
+        parse_mapping_file(data, "pipa.yaml")
+
+
+def test_also_relevant_needs_both_notes() -> None:
+    data = raw("pipa")
+    data["entries"][0]["also_relevant_note_en"] = None
+    with pytest.raises(ConfigError, match="also_relevant needs"):
+        parse_mapping_file(data, "pipa.yaml")
+
+
+def test_also_relevant_notes_need_articles() -> None:
+    data = raw("pipa")
+    data["entries"][1]["also_relevant_note_ko"] = "참고"
+    with pytest.raises(ConfigError, match="notes without also_relevant"):
+        parse_mapping_file(data, "pipa.yaml")
+
+
+def test_report_summary_carries_review_fields() -> None:
+    m = report_mappings()["pipa:personal-data-leak"]
+    assert [r["id"] for r in m["also_relevant"]] == ["제17조", "제18조"]
+    assert set(m["also_relevant_note"]) == {"ko", "en"}
+    assert m["reviewed_by"] is None
+    assert m["reviewer_note"] is None
