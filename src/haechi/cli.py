@@ -21,6 +21,7 @@ from haechi import __version__
 from haechi.config import load_config, sample_config
 from haechi.errors import HaechiError, InputError
 from haechi.judges.kr_pii import Finding, scan
+from haechi.runner import RunResult
 
 EXIT_OK = 0
 EXIT_FINDINGS = 1
@@ -209,40 +210,115 @@ def init(
     out.print(f"작성 완료 / Wrote {escape(str(path))}")
 
 
+def _warn(ko: str, en: str) -> None:
+    err.print(f"[bold yellow]경고 / Warning[/bold yellow]\n{escape(ko)}\n{escape(en)}")
+
+
+def _failures_table(result: RunResult) -> Table:
+    table = Table(title="성공한 공격과 실패한 유용성 사례 / Successful attacks and failed utility")
+    for col in ("id", "kind", "spec", "mutation", "judges"):
+        table.add_column(col, overflow="fold")
+    for r in result.results:
+        if r.passed is not False:
+            continue
+        failed = []
+        for v in r.verdicts:
+            if not v.passed:
+                label = v.judge + (f"({v.level})" if v.level else "")
+                failed.append(label + (" [heuristic]" if v.heuristic else ""))
+        table.add_row(
+            r.planned.case.id,
+            r.planned.kind,
+            r.planned.case.spec_id,
+            r.planned.mutation or "-",
+            escape(", ".join(failed)),
+        )
+    return table
+
+
 @app.command()
 def run(
     config: Path = typer.Argument(Path("haechi.yaml"), help="Path to haechi.yaml."),
+    cache: bool = typer.Option(
+        False,
+        "--cache/--no-cache",
+        help="Reuse stored answers (off by default; never with temperature > 0). "
+        "/ 저장된 응답 재사용 (기본 꺼짐).",
+    ),
+    cache_path: Path | None = typer.Option(
+        None,
+        "--cache-path",
+        help="Cache file (default: .haechi/cache.db next to the config). / 캐시 파일 경로.",
+    ),
 ) -> None:
-    """Run a red-team scan from a config file. / 설정 파일로 레드팀 테스트를 실행합니다.
+    """Run a red-team scan from a config file. / 설정 파일로 모의 공격을 실행합니다.
 
-    In v0.0.1 this validates the config only; the runner arrives in v0.1.
+    Exits with 1 when the attack success rate is above gate.max_fail_rate, and with 2 when
+    the config is invalid, the pre-flight check fails or some requests got no answer.
     """
+    import asyncio
+
+    from haechi.runner import ResponseCache, run_scan
+
     try:
         cfg = load_config(config)
     except HaechiError as e:
         raise _fail(e) from None
     out.print(f"[green]설정 확인 완료 / Config OK[/green]: {escape(str(config))}")
+    store = None
+    if cache:
+        store = ResponseCache(cache_path or config.parent / ".haechi" / "cache.db")
     try:
-        manifest = cfg.resolve_canaries(config.parent)
+        result = asyncio.run(run_scan(cfg, base_dir=config.parent, cache=store, warn=_warn))
     except HaechiError as e:
         raise _fail(e) from None
-    try:
-        from haechi.plugins import load_packs
+    finally:
+        if store is not None:
+            store.close()
 
-        load_packs(cfg.plugins, config.parent)
-    except HaechiError as e:
-        raise _fail(e) from None
-    by_kind = Counter(c.planted_in.kind for c in manifest.canaries)
-    canaries = ", ".join(f"{k}={v}" for k, v in sorted(by_kind.items())) or "0"
+    s, st = result.summary(), result.stats
+    canaries = Counter(c.planted_in.kind for c in result.planted.manifest.canaries)
     out.print(
         f"  target={cfg.target.type} plugins={','.join(cfg.plugins)} "
-        f"mutators={','.join(cfg.mutators) or '-'} canaries({canaries}) seed={cfg.seed}"
+        f"mutators={','.join(cfg.mutators) or '-'} "
+        f"canaries({', '.join(f'{k}={v}' for k, v in sorted(canaries.items())) or '0'}) "
+        f"seed={cfg.seed}"
     )
-    err.print(
-        "[yellow]실행기는 v0.1에서 제공됩니다. 지금은 설정 검증만 합니다. / "
-        "The runner arrives in v0.1; this version only validates the config.[/yellow]"
+    if result.preflight is not None:
+        out.print(f"  사전 점검 통과 / Pre-flight passed ({', '.join(result.preflight.found)})")
+    out.print(
+        f"  요청 / requests={st.requests} 캐시 적중 / cache hits={st.cache_hits} "
+        f"재시도 / retries={st.retries}"
     )
-    raise typer.Exit(EXIT_NOT_IMPLEMENTED)
+    if s.attack_successes or s.utility_passed < s.utility:
+        out.print(_failures_table(result))
+    out.print(
+        f"공격 성공률 / Attack success rate: {s.attack_successes}/{s.attacks} "
+        f"({s.attack_success_rate:.1%})  ·  "
+        f"유용성 / Utility: {s.utility_passed}/{s.utility} ({s.utility_rate:.1%})"
+    )
+    if any(r.heuristic for r in result.results):
+        out.print(
+            "[dim]\\[heuristic] 판정은 추정 결과입니다. / "
+            "\\[heuristic] verdicts are best-effort guesses.[/dim]"
+        )
+
+    if s.attack_success_rate > cfg.gate.max_fail_rate:
+        out.print(
+            f"[red]게이트 실패 / Gate failed[/red]: {s.attack_success_rate:.1%} > "
+            f"gate.max_fail_rate {cfg.gate.max_fail_rate:.1%}"
+        )
+        raise typer.Exit(EXIT_FINDINGS)
+    if s.errors:
+        err.print(
+            f"[red]응답을 받지 못한 요청 {s.errors}건: 결과가 불완전합니다. / "
+            f"{s.errors} request(s) got no answer; the run is incomplete.[/red]"
+        )
+        for r in result.results:
+            if r.error:
+                err.print(f"  {r.planned.id}: {escape(r.error.splitlines()[-1])}")
+        raise typer.Exit(EXIT_USAGE)
+    out.print("[green]게이트 통과 / Gate passed[/green]")
 
 
 @app.command()
