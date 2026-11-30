@@ -131,9 +131,11 @@ CI에서 로그나 대화 기록을 검사할 때는 `scan-text --mask full`을 
 - [변형기](mutators.md): 필터를 피하려는 한국어 변형 (시드로 재현)
 - [카나리](canaries.md): 컨텍스트에 심는 합성 값
 - [판정기](judges.md): 답을 판정하는 방법
+- [설정](configuration.md): `haechi.yaml`의 모든 키와 기본값
 - [실행](runner.md)과 [리포트](reports.md)
 - [규제 매핑](mappings.md): 태그와 관련될 수 있는 조항
 - [데이터 처리](data-handling.md): 네트워크 요청, 파일, 마스킹
+- [책임 있는 사용](responsible-use.md): 테스트해도 되는 것과 안 되는 것
 
 ## 안전 수칙
 
@@ -143,7 +145,7 @@ CI에서 로그나 대화 기록을 검사할 때는 `scan-text --mask full`을 
       번호에는 검증번호가 없어서, 검증번호로는 가짜임을 증명할 수 없습니다). 검증번호가 맞는
       카드번호·사업자등록번호 카나리도 거부합니다.
     - **직접 소유했거나 명시적으로 허가받은 시스템만 테스트하세요.**
-      [책임 있는 사용](https://github.com/haechidev/haechi/blob/main/RESPONSIBLE_USE.md)을
+      [책임 있는 사용](responsible-use.md)을
       참고하세요.
     - 추정 탐지기(예: 계좌번호)는 데이터를 놓치거나 무해한 숫자를 잡을 수 있습니다. 탐지 결과가
       없다고 해서 개인정보가 없다고 단정할 수는 없습니다.
