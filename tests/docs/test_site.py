@@ -167,6 +167,7 @@ def test_site_url_check():
 def _copy_repo(tmp_path: Path) -> Path:
     for name in site.CONFIGS:
         shutil.copy(ROOT / name, tmp_path / name)
+    shutil.copy(ROOT / "RESPONSIBLE_USE.md", tmp_path)  # included by docs/en/responsible-use.md
     shutil.copytree(ROOT / "docs", tmp_path / "docs")
     shutil.copytree(WEBSITE, tmp_path / "website")
     return tmp_path
