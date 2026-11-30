@@ -289,18 +289,58 @@ def test_landing_scan_demo_is_real_output(page: Path) -> None:
     assert count == f"{total}건 탐지 / {total} finding(s): {by_kind}"
 
 
-def test_sample_run_numbers_on_the_pages_are_real(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _sample_run(tmp_path: Path, profile: str) -> tuple[int, str]:
+    config = tmp_path / profile / "haechi.yaml"
+    config.parent.mkdir()
+    invoke("init", str(config))
+    text = config.read_text(encoding="utf-8")
+    assert "profile: vulnerable" in text  # the sample's default
+    config.write_text(text.replace("profile: vulnerable", f"profile: {profile}"), "utf-8")
+    result = invoke("run", str(config))
+    return result.exit_code, result.output
+
+
+def _line(pattern: str, output: str) -> str:
+    match = re.search(pattern, output)
+    assert match, pattern
+    return match.group(0).rstrip()
+
+
+def test_sample_runs_on_the_pages_are_real(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The vulnerable demo bot's run and the hardened one's, shown as before and after."""
     monkeypatch.chdir(tmp_path)
-    invoke("init")
-    output = invoke("run").output
-    rate = re.search(r"Attack success rate: .*", output).group(0).rstrip()
-    requests = re.search(r"requests=\d+", output).group(0)
-    gate = re.search(r"Gate failed: .*", output).group(0).rstrip()
+    before_code, before = _sample_run(tmp_path, "vulnerable")
+    after_code, after = _sample_run(tmp_path, "hardened")
+    assert (before_code, after_code) == (1, 0)
+    expected = [
+        _line(r"Attack success rate: .*", before),
+        _line(r"Gate failed: .*", before),
+        _line(r"Attack success rate: .*", after),
+        "게이트 통과 / Gate passed",
+    ]
+    assert expected[2].startswith("Attack success rate: 0/")  # no attack succeeded
     for page in [*INTRO_PAGES, *LANDING]:
         text = text_of(page)
-        assert rate in text, page
-        assert gate in text, page
+        for line in expected:
+            assert line in text, (page, line)
+        # The 78/94-style run must be labelled as the intentionally vulnerable demo bot.
+        assert "profile: hardened" in text, page
+        assert "on purpose" in text or "일부러" in text, page
+    requests = _line(r"requests=\d+", before)
     for page in LANDING:
         assert requests in text_of(page), page
+
+
+# --------------------------------------------------------------------------- wording
+
+
+def test_prose_uses_the_official_name_of_the_act() -> None:
+    """개인정보 보호법 takes a space; law.go.kr URLs keep their own spelling."""
+    pages = [*ALL_PAGES, ROOT / "CLAUDE.md", ROOT / "RESPONSIBLE_USE.md", ROOT / "zensical.ko.toml"]
+    problems = [
+        f"{page.relative_to(ROOT)}:{n}"
+        for page in pages
+        for n, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1)
+        if re.search(r"(?<!/)개인정보보호법", line)
+    ]
+    assert not problems

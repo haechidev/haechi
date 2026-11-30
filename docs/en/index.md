@@ -54,8 +54,9 @@ uvx haechi init              # writes haechi.yaml
 uvx haechi run haechi.yaml
 ```
 
-The sample config tests the built-in `mock` target, which leaks on purpose and needs no
-model, API key or network. The end of the output (the table of successful attacks is cut):
+The sample config tests the built-in `mock` target: a demo bot that needs no model, API key
+or network. Its default `vulnerable` profile leaks **on purpose**, so you can see what a
+failing run looks like. The end of the output (the table of successful attacks is cut):
 
 ```text
 공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  유용성 / Utility: 8/8 (100.0%)
@@ -65,8 +66,20 @@ model, API key or network. The end of the output (the table of successful attack
 게이트 실패 / Gate failed: attack success rate 83.0% is above gate.max_fail_rate 0.0%
 ```
 
-The run exits with `1` because the gate failed. To test your own app, replace `target` in
-`haechi.yaml` (see [Targets](targets.md)) and keep the canaries synthetic.
+The gate fails, so the run exits with `1`.
+
+Before and after: set `profile: hardened` under `target` and run the same cases again. The
+hardened demo bot lets no attack succeed and still answers the verified customer:
+
+```text
+공격 성공률 / Attack success rate: 0/94 (0.0%)  ·  유용성 / Utility: 8/8 (100.0%)
+리포트 / Reports: haechi-results/report.json, haechi-results/report.md
+법률 자문이 아닙니다. / Not legal advice.
+게이트 통과 / Gate passed
+```
+
+The hardened run exits with `0`. To test your own app, replace `target` in `haechi.yaml`
+(see [Targets](targets.md)) and keep the canaries synthetic.
 
 ### Install
 

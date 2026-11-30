@@ -525,6 +525,12 @@ figcaption {
   margin-top: 14px;
 }
 
+.subhead {
+  margin: 28px 0 12px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
 /* ---------- Features ---------- */
 
 .features {

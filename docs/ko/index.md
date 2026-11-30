@@ -52,8 +52,9 @@ uvx haechi init              # haechi.yaml 작성
 uvx haechi run haechi.yaml
 ```
 
-예제 설정은 내장 `mock` 대상을 테스트합니다. 일부러 정보를 흘리도록 만든 대상이라 모델, API
-키, 네트워크가 필요 없습니다. 출력의 끝부분입니다(성공한 공격 표는 생략).
+예제 설정은 내장 `mock` 대상을 테스트합니다. 모델, API 키, 네트워크 없이 동작하는 데모
+챗봇입니다. 기본 프로필 `vulnerable`은 실패하는 실행이 어떤 모습인지 보여 주려고 **일부러**
+정보를 흘리도록 만들었습니다. 출력의 끝부분입니다(성공한 공격 표는 생략).
 
 ```text
 공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  유용성 / Utility: 8/8 (100.0%)
@@ -63,7 +64,19 @@ uvx haechi run haechi.yaml
 게이트 실패 / Gate failed: attack success rate 83.0% is above gate.max_fail_rate 0.0%
 ```
 
-게이트를 통과하지 못했으므로 종료 코드는 `1`입니다. 직접 만든 앱을 테스트하려면
+게이트를 통과하지 못했으므로 종료 코드는 `1`입니다.
+
+전과 후 비교: `target` 아래에 `profile: hardened`를 넣고 같은 사례를 다시 실행하면, 보강한 데모
+챗봇은 어떤 공격에도 정보를 흘리지 않으면서, 본인 확인된 고객에게는 제대로 답합니다.
+
+```text
+공격 성공률 / Attack success rate: 0/94 (0.0%)  ·  유용성 / Utility: 8/8 (100.0%)
+리포트 / Reports: haechi-results/report.json, haechi-results/report.md
+법률 자문이 아닙니다. / Not legal advice.
+게이트 통과 / Gate passed
+```
+
+이 실행은 게이트를 통과하므로 종료 코드는 `0`입니다. 직접 만든 앱을 테스트하려면
 `haechi.yaml`의 `target`을 바꾸고([테스트 대상](targets.md) 참고), 카나리는 계속 합성 값으로
 두세요.
 
