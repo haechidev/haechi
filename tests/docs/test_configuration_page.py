@@ -20,6 +20,7 @@ from haechi.config import (
     PythonTarget,
     load_config,
 )
+from tests.docs.test_site import site as build_site
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = [ROOT / "docs/en/configuration.md", ROOT / "docs/ko/configuration.md"]
@@ -125,11 +126,17 @@ def test_both_pages_list_the_same_keys() -> None:
     assert {s: set(r) for s, r in en.items()} == {s: set(r) for s, r in ko.items()}
 
 
-def test_responsible_use_page_matches_the_repository_file() -> None:
-    """docs/en/responsible-use.md carries RESPONSIBLE_USE.md word for word, after its title."""
-    source = (ROOT / "RESPONSIBLE_USE.md").read_text("utf-8").split("\n", 2)[2]
+def test_responsible_use_page_includes_the_repository_file() -> None:
+    """docs/en/responsible-use.md includes RESPONSIBLE_USE.md instead of keeping a copy."""
     page = (ROOT / "docs/en/responsible-use.md").read_text("utf-8")
-    assert page.endswith(source)
+    assert '--8<-- "RESPONSIBLE_USE.md:body"' in page
+    source = (ROOT / "RESPONSIBLE_USE.md").read_text("utf-8")
+    body = source.split("[start:body] -->\n", 1)[1].split("<!-- --8<-- [end:body]", 1)[0]
+    expanded = build_site.expand_snippets(page, ROOT)
+    assert body.strip() in expanded
+    assert "--8<--" not in expanded
+    for config in ("zensical.toml", "zensical.ko.toml"):
+        assert "pymdownx.snippets" in (ROOT / config).read_text("utf-8"), config
     ko = (ROOT / "docs/ko/responsible-use.md").read_text("utf-8")
     for heading in ("## 해야 할 일", "## 하지 말아야 할 일", "## 법률 자문이 아닙니다"):
         assert heading in ko
