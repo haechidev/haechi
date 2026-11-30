@@ -60,6 +60,29 @@ def _failed_judges(row: Mapping[str, Any]) -> str:
     return ", ".join(parts)
 
 
+def _mapping_details(groups: Sequence[Mapping[str, Any]]) -> list[str]:
+    out: list[str] = []
+    for g in groups:
+        m = g["mapping"]
+        if m["status"] == "unmapped":
+            continue
+        out += [f"- `{g['key']}` ({_STATUS.get(m['status'], m['status'])}): {_cell(m['title'])}"]
+        out += [
+            f"  - [{_cell(r['id'] + (r.get('clause') or ''))} {_cell(r['heading'])}]({r['url']})"
+            for r in m.get("references", [])
+        ]
+    if out:
+        out = [
+            "매핑은 조항이 *관련될 수 있음*을 뜻할 뿐 법적 판단이 아닙니다. draft는 아직 검토되지 "
+            "않았습니다. / A mapping means an article *may be relevant*; it is not a legal "
+            "conclusion. Draft entries have not been reviewed.",
+            "",
+            *out,
+            "",
+        ]
+    return out
+
+
 def render_markdown(report: Mapping[str, Any]) -> str:
     s, gate, run = report["summary"], report["gate"], report["run"]
     lines = [
@@ -141,6 +164,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         "매핑이 없는 태그는 분류용 이름일 뿐이며, 해당 조항이 적용된다는 뜻이 아닙니다. / "
         "Unmapped tags are labels only; they do not mean any article applies.",
         "",
+        *_mapping_details(report["groups"]["tag"]),
         "## 팩별 / By pack",
         "",
         *_groups(report["groups"]["pack"], "팩 / Pack"),

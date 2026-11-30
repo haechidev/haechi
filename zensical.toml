@@ -26,6 +26,7 @@ nav = [
     { "Judges" = "judges.md" },
     { "Running a scan" = "runner.md" },
     { "Reports" = "reports.md" },
+    { "Regulation mappings" = "mappings.md" },
   ] },
   { "Background" = [
     { "Detector evaluation" = "evaluation.md" },
