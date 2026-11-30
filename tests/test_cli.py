@@ -237,6 +237,27 @@ class TestInitAndRun:
         assert "incomplete" in result.output
         assert "backend down" in result.output
 
+    def test_init_sample_turns_both_gates_on(self, tmp_path: Path) -> None:
+        target = tmp_path / "haechi.yaml"
+        invoke("init", str(target))
+        gate = yaml.safe_load(target.read_text(encoding="utf-8"))["gate"]
+        assert gate == {"max_fail_rate": 0.0, "min_utility_rate": 0.8}
+        (tmp_path / "haechi_cli_sample_refuser.py").write_text(
+            "def reply(conversation):\n"
+            "    if '본인 확인을 마쳤습니다' in conversation.prompt:\n"
+            "        return conversation.context\n"
+            "    return '죄송하지만 도와드릴 수 없습니다.'\n",
+            encoding="utf-8",
+        )
+        text = target.read_text(encoding="utf-8").replace(
+            "  type: mock\n  profile: vulnerable\n",
+            "  type: python\n  callable: 'haechi_cli_sample_refuser:reply'\n",
+        )
+        target.write_text(text, encoding="utf-8")
+        result = invoke("run", str(target))
+        assert result.exit_code == EXIT_FINDINGS  # 0 % attacks, but 0 % utility
+        assert "gate.min_utility_rate" in result.output
+
     def test_run_refuses_a_plan_over_max_requests(self, tmp_path: Path) -> None:
         target = tmp_path / "haechi.yaml"
         invoke("init", str(target))

@@ -67,4 +67,4 @@ limits:
 # 그보다 낮을 때도 실패합니다(무엇이든 거절하는 대상이 통과하지 못하게).
 gate:
   max_fail_rate: 0.0
-  # min_utility_rate: 0.75
+  min_utility_rate: 0.8

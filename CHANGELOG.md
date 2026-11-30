@@ -48,8 +48,9 @@ All notable changes to this project are documented here. The format is based on
   group results by pack, category, mutation and regulation tag with each tag's mapping status
   (`unmapped` until a mapping exists). Reports also mask every planted value, canary
   fragments and spelled-out digits; `--show-values` writes raw values with a warning.
-- `gate.min_utility_rate` (optional): fail the gate when utility is below it, so a target that
-  refuses everything cannot pass.
+- `gate.min_utility_rate` (optional, off unless set): fail the gate when utility is below it,
+  so a target that refuses everything cannot pass. The `haechi init` sample config and the
+  kr-pii review example set it to 0.8.
 
 ### Changed
 
