@@ -67,7 +67,7 @@ location and fingerprint, with no digits. See [Scanning text](scan-text.md) for 
 
 | Kind | `partial` (default) | `full` |
 |---|---|---|
-| 주민등록번호 | `900101-*******` | `******-*******` |
+| 주민등록번호 | `901301-*******` | `******-*******` |
 | Phone | `010-****-0913` | `***-****-****` |
 | Card | `400000******0002` | `****************` |
 | Account | last 4 digits | no digits |
