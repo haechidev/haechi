@@ -78,6 +78,9 @@ hardened demo bot lets no attack succeed and still answers the verified customer
 게이트 통과 / Gate passed
 ```
 
+Both runs are in [`examples/mock-demo`](examples/mock-demo/), and
+[`examples/ollama`](examples/ollama/) runs the same cases against a local model.
+
 To test your own app, replace `target` in `haechi.yaml`:
 
 ```yaml
