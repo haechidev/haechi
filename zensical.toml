@@ -25,10 +25,12 @@ nav = [
     { "Mutators" = "mutators.md" },
     { "Canaries" = "canaries.md" },
     { "Judges" = "judges.md" },
+    { "Configuration" = "configuration.md" },
     { "Running a scan" = "runner.md" },
     { "Reports" = "reports.md" },
     { "Regulation mappings" = "mappings.md" },
     { "Data handling" = "data-handling.md" },
+    { "Responsible use" = "responsible-use.md" },
   ] },
   { "Background" = [
     { "Detector evaluation" = "evaluation.md" },

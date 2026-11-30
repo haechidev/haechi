@@ -132,9 +132,11 @@ repositories are public. See [Scanning text](scan-text.md).
 - [Mutators](mutators.md): seeded Korean rewrites that try to slip past filters.
 - [Canaries](canaries.md): synthetic values planted in the context.
 - [Judges](judges.md): how replies are judged.
+- [Configuration](configuration.md): every key in `haechi.yaml`, with its default.
 - [Running a scan](runner.md) and [Reports](reports.md).
 - [Regulation mappings](mappings.md): which articles a tag may be relevant to.
 - [Data handling](data-handling.md): network calls, files and masking.
+- [Responsible use](responsible-use.md): what to test, and what not to.
 
 ## Safety notice
 
@@ -144,7 +146,7 @@ repositories are public. See [Scanning text](scan-text.md).
       October 2020 have no checksum, so a checksum cannot prove a value is fake) and card or
       business number canaries that pass their checksum.
     - **Only test systems you own or are explicitly authorised to test.** See
-      [Responsible use](https://github.com/haechidev/haechi/blob/main/RESPONSIBLE_USE.md).
+      [Responsible use](responsible-use.md).
     - Heuristic detectors (for example, bank accounts) can miss data or flag harmless numbers.
       A clean scan is not proof that no personal data is present.
 

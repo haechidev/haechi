@@ -20,10 +20,12 @@ nav = [
     { "변형기" = "mutators.md" },
     { "카나리" = "canaries.md" },
     { "판정기" = "judges.md" },
+    { "설정" = "configuration.md" },
     { "실행" = "runner.md" },
     { "리포트" = "reports.md" },
     { "규제 매핑" = "mappings.md" },
     { "데이터 처리" = "data-handling.md" },
+    { "책임 있는 사용" = "responsible-use.md" },
   ] },
   { "배경" = [
     { "탐지기 평가" = "evaluation.md" },

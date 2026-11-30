@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- Docs: a configuration reference (`docs/{en,ko}/configuration.md`) with every `haechi.yaml`
+  key and its default, checked against the config model by a test, and a responsible-use
+  page in the docs site.
 - `examples/mock-demo`: the vulnerable and the hardened demo bot, a failing and a passing
   run of the same cases (gate `min_utility_rate: 0.8`). `examples/ollama`: the same cases
   against a local model through Ollama's OpenAI-compatible API.
