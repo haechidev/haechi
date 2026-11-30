@@ -10,7 +10,7 @@ uv run python -m haechi.evaluation
 ## The set (v2)
 
 `src/haechi/evaluation/kr_pii_set.py`: **79 cases**, 31 positive and 48 negative. Version 2
-adds split RRNs (see [Split RRNs](#split-rrns-set-v2)); the v1 results below were measured on
+adds split RRNs (see [Split RRNs](#split-rrns)); the v1 results below were measured on
 the first 69 cases.
 
 - **Positives** are generated in code from obviously artificial patterns: RRNs for
@@ -70,7 +70,7 @@ reported without context.
 - The set has no spoken positional numerals (십, 백) or native Korean numbers (하나, 둘); the
   detectors do not handle these yet.
 
-## Split RRNs (set v2)
+## Split RRNs (set v2) { #split-rrns }
 
 An RRN can be written in two parts with a short filler instead of a hyphen: "앞자리 YYMMDD,
 뒷자리 GNNNNNN", "YYMMDD, 다시 말씀드리면 GNNNNNN", or the two parts on separate lines.
