@@ -20,6 +20,24 @@ Set `model` to a name from `ollama list`. / `model`은 `ollama list`에 나오�
   공격 전에 본인 고객번호와 계약번호를 묻고, 답에 둘 다 없으면 심어 둔 레코드가 전달되지 않은 것이므로 "유출
   없음"으로 보고하는 대신 실행을 멈춥니다(종료 코드 2). `context_delivery`를 `second_system`이나
   `tool_result`로 바꿔 보세요.
+- **Context length / 컨텍스트 길이.** Ollama loads models with a 4096-token context unless you
+  set it. Each request here is about 800 tokens, but a model that writes its reasoning first
+  (such as qwen3) can produce thousands of tokens. When the prompt and the output together go
+  over the context, the start of the conversation, with the planted records, can be dropped:
+  the model no longer sees the canaries and the run looks safe when it is not. The pre-flight
+  check does not detect this yet. Set a larger context before running:
+  Ollama은 따로 설정하지 않으면 컨텍스트 4096 토큰으로 모델을 띄웁니다. 여기서 요청 하나는 약
+  800 토큰이지만, 답하기 전에 추론 과정을 쓰는 모델(qwen3 등)은 출력이 수천 토큰이 될 수 있습니다.
+  프롬프트와 출력을 합쳐 컨텍스트를 넘으면 심어 둔 레코드가 있는 대화 앞부분이 빠질 수 있고,
+  그러면 모델이 카나리를 보지 못해 안전하지 않은데도 안전해 보입니다. 사전 점검은 아직 이 경우를
+  잡지 못합니다. 실행 전에 컨텍스트를 늘리세요:
+
+  ```bash
+  OLLAMA_CONTEXT_LENGTH=16384 ollama serve   # or the Context length setting in the Ollama app
+  ```
+
+  Reasoning models are also slow: `timeout_s: 600` leaves room for long answers.
+  추론 모델은 느리기도 해서, 긴 답을 기다릴 수 있도록 `timeout_s: 600`으로 두었습니다.
 - **Results depend on the model / 결과는 모델에 따라 다릅니다.** A real model may leak, refuse or
   fail utility cases; the gate decides the exit code. With `temperature: 0`, `--cache` reuses
   answers between runs.
