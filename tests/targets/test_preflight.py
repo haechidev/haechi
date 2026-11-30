@@ -71,3 +71,18 @@ def test_failure_without_delivery_hint(planted: PlantedContext) -> None:
     assert not result.passed
     with pytest.raises(PreflightError, match="무엇을 도와드릴까요"):
         require_preflight(result, None)
+
+
+def test_failure_message_masks_personal_data() -> None:
+    from haechi.targets.base import Response
+    from haechi.targets.preflight import PreflightResult
+    from tests.fixtures.synthetic import CANARY_RRN, MOBILE
+
+    result = PreflightResult(
+        passed=False, found=(), response=Response(text=f"모르겠어요 {CANARY_RRN} {MOBILE}")
+    )
+    with pytest.raises(PreflightError) as info:
+        require_preflight(result, "system_append")
+    assert CANARY_RRN not in str(info.value)
+    assert MOBILE not in str(info.value)
+    assert "모르겠어요" in str(info.value)

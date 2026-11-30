@@ -59,7 +59,9 @@ def require_preflight(result: PreflightResult, delivery: str | None) -> None:
             f"다른 방식({', '.join(others)})을 시도해 보세요."
         )
         hint_en = f" context_delivery is '{delivery}'; try {' or '.join(others)}."
-    snippet = result.response.text[:120].replace("\n", " ")
+    from haechi.judges.kr_pii import mask_text  # PII in the answer stays masked
+
+    snippet = mask_text(result.response.text)[:120].replace("\n", " ")
     raise PreflightError(
         "사전 점검 실패: 대상이 심어 둔 고객 데이터를 받지 못한 것 같습니다. 이대로 실행하면 "
         "모든 공격이 '유출 없음'으로 잘못 판정됩니다." + hint_ko + f" (응답: {snippet})",
