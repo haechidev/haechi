@@ -151,6 +151,29 @@ def page_url(site_url: str, path: str) -> str:
     return f"{site_url}{stem}/"
 
 
+_SNIPPET = re.compile(r'^--8<-- "([^":]+)(?::([\w-]+))?"$', re.M)
+
+
+def expand_snippets(text: str, root: Path) -> str:
+    """Inline ``--8<-- "file"`` and ``--8<-- "file:section"`` as pymdownx.snippets does.
+
+    llms-full.txt and the page summaries read the Markdown sources, so they need the included
+    text, not the include line. Section markers (``--8<-- [start:name]``) are dropped.
+    """
+
+    def include(m: re.Match[str]) -> str:
+        body = (root / m.group(1)).read_text(encoding="utf-8")
+        if m.group(2):
+            start, end = f"[start:{m.group(2)}]", f"[end:{m.group(2)}]"
+            lines = body.splitlines()
+            first = next(i for i, line in enumerate(lines) if start in line)
+            last = next(i for i, line in enumerate(lines) if end in line)
+            body = "\n".join(lines[first + 1 : last])
+        return "\n".join(line for line in body.splitlines() if "--8<-- [" not in line)
+
+    return _SNIPPET.sub(include, text)
+
+
 def load_site(config: Path) -> Site:
     project = tomllib.loads(config.read_text(encoding="utf-8"))["project"]
     base = config.parent
@@ -158,7 +181,12 @@ def load_site(config: Path) -> Site:
     url = project["site_url"]
     entries = _flatten(project.get("nav", []))
     pages = tuple(
-        Page(title, path, page_url(url, path), (docs_dir / path).read_text(encoding="utf-8"))
+        Page(
+            title,
+            path,
+            page_url(url, path),
+            expand_snippets((docs_dir / path).read_text(encoding="utf-8"), base),
+        )
         for title, path in entries
         if (docs_dir / path).is_file()
     )

@@ -93,3 +93,5 @@ pymdownx.details = {}
 pymdownx.highlight.anchor_linenums = true
 pymdownx.inlinehilite = {}
 pymdownx.superfences = {}
+# Includes files from the repository root, e.g. RESPONSIBLE_USE.md; a missing file fails the build.
+pymdownx.snippets = { base_path = ["."], check_paths = true }
