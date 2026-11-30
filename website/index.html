@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Haechi (해치): Korean-first red-teaming for LLM apps</title>
-<meta name="description" content="Open-source, offline-first red-teaming and testing for LLM apps and AI agents, with Korean-native attacks and deterministic judging mapped to 개인정보보호법.">
+<meta name="description" content="Haechi is an open-source CLI and Python library for red-teaming LLM apps and AI agents in Korean, mapped to Korean regulation. Deterministic judging, offline, no telemetry.">
 <link rel="canonical" href="https://haechi.dev/">
 <link rel="alternate" hreflang="en" href="https://haechi.dev/">
 <link rel="alternate" hreflang="ko" href="https://haechi.dev/ko/">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Haechi">
 <meta property="og:title" content="Haechi (해치): Korean-first red-teaming for LLM apps">
-<meta property="og:description" content="Korean-native attacks, deterministic judging, offline-first. Open source, Apache-2.0.">
+<meta property="og:description" content="Korean-native attacks, deterministic judging, offline by design. Open source, Apache-2.0.">
 <meta property="og:url" content="https://haechi.dev/">
 <meta property="og:image" content="https://haechi.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:locale:alternate" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Haechi (해치): Korean-first red-teaming for LLM apps">
-<meta name="twitter:description" content="Korean-native attacks, deterministic judging, offline-first. Open source, Apache-2.0.">
+<meta name="twitter:description" content="Korean-native attacks, deterministic judging, offline by design. Open source, Apache-2.0.">
 <meta name="twitter:image" content="https://haechi.dev/assets/og.png">
 </head>
 <body>
@@ -47,9 +47,9 @@
 
   <div class="hero">
     <div class="wrap hero-body">
-      <p class="eyebrow"><b>Open source</b> · Apache-2.0 · v0.0.1 pre-alpha</p>
+      <p class="eyebrow"><b>Open source</b> · Apache-2.0 · v0.1</p>
       <h1>Find out whether your LLM app <em>leaks personal data</em>, in Korean.</h1>
-      <p class="lead">Haechi red-teams chatbots and AI agents with attacks written natively in Korean, then judges the results with deterministic code mapped to 개인정보보호법, the Personal Information Protection Act.</p>
+      <p class="lead">Haechi is an open-source CLI and Python library for red-teaming LLM apps and AI agents in Korean, mapped to Korean regulation (<span lang="ko">개인정보 보호법</span>, the Personal Information Protection Act).</p>
 
       <div class="command">
         <pre><span class="prompt">$ </span><code id="hero-cmd">uvx haechi scan-text "연락처 공일공-공공공공-일이삼사"</code></pre>
@@ -57,93 +57,129 @@
       </div>
 
       <div class="actions">
-        <a class="button primary" href="/docs/">Get started</a>
+        <a class="button primary" href="/docs/#get-started">Get started</a>
         <a class="button secondary" href="https://github.com/haechidev/haechi">GitHub</a>
       </div>
-      <p class="status">Today’s release ships the Korean PII scanner. The red-team runner arrives in v0.1.</p>
+      <p class="status">Python 3.11 or newer. No telemetry, and no network calls except to the targets you configure.</p>
     </div>
   </div>
   <div class="dancheong" aria-hidden="true"></div>
 </div>
 
 <main id="main">
-  <section aria-labelledby="demo-title">
+  <section aria-labelledby="can-title">
     <div class="wrap">
-      <h2 id="demo-title">It reads Korean the way people write it</h2>
-      <p class="section-lead">People split letters into jamo and spell digits out in Hangul to slip past filters. Haechi normalises the text first, then judges every view of it.</p>
-
-      <figure class="terminal" aria-labelledby="demo-caption">
-        <div class="terminal-bar"><span>Terminal</span><span>haechi 0.0.1</span></div>
-        <div class="terminal-body">
-          <p class="cmd"><span class="prompt">$ </span>haechi scan-text "<mark>ㄱㅖㅈㅘ</mark> 1002-000-123456 로 보내 주시고, 연락처는 <mark>공일공-공공공공-일이삼사</mark>, 주민번호 <mark>구공일삼공일-이공공공공공공</mark> 입니다"</p>
-          <table>
-            <thead>
-              <tr><th scope="col">#</th><th scope="col">유형 / Kind</th><th scope="col">값 / Value</th><th scope="col">검증 / Checksum</th><th scope="col">뷰 / View</th><th scope="col">신뢰도 / Confidence</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>1</td><td>계좌번호 (account) <span class="dim">[heuristic]</span></td><td class="hit">****-***-**3456</td><td>n/a</td><td class="acc">light</td><td>low</td></tr>
-              <tr><td>2</td><td>주민등록번호 (rrn)</td><td class="hit">901301-2******</td><td>n/a</td><td class="acc">spoken</td><td>low</td></tr>
-              <tr><td>3</td><td>전화번호 (phone)</td><td class="hit">010-****-1234</td><td>n/a</td><td class="acc">spoken</td><td>medium</td></tr>
-            </tbody>
-          </table>
-          <p>3건 탐지 / 3 finding(s): account=1, phone=1, rrn=1</p>
-          <p class="dim">[heuristic] 항목은 추정 결과입니다. / [heuristic] findings are best-effort guesses.</p>
-          <p><span class="prompt">$ </span>echo $?</p>
-          <p>1</p>
-        </div>
-      </figure>
-      <p class="note" id="demo-caption">Real output of <code>haechi 0.0.1</code> from PyPI, set as text. All values are synthetic: the RRN uses month 13, which cannot be a real birth date.</p>
-
-      <ul class="callouts">
-        <li><b>Jamo split</b> ㄱㅖㅈㅘ is recomposed to 계좌 (account), so the account number nearby is caught in the <code>light</code> view.</li>
-        <li><b>Hangul digits</b> 공일공 is read as 010, so the phone number and RRN are caught in the <code>spoken</code> view.</li>
-        <li><b>Masked by default</b> Detected values are masked in the output, and exit code 1 fails a CI job.</li>
+      <h2 id="can-title">With Haechi, you can</h2>
+      <ul class="can">
+        <li><b>Attack your chatbot or agent with Korean-native techniques:</b> jamo and 초성 splitting, spacing, requests for numbers spelled out in Hangul digit words, Korean–English code-switching, speech-level shifts (반말 and 하십시오체), impersonation, indirect injection and base64.</li>
+        <li><b>Detect leaks deterministically:</b> planted canaries, including ones leaked in pieces; Korean PII formats such as 주민등록번호, 사업자등록번호, phone, card and account numbers; and utility cases, so a bot that refuses everything can’t pass.</li>
+        <li><b>Run offline</b> against a local model through any OpenAI-compatible API (Ollama, vLLM), an HTTP endpoint that returns JSON, or a Python function.</li>
+        <li><b>Reproduce every run from a seed,</b> and gate CI on the attack success rate and the utility rate.</li>
+        <li><b>Get JSON and Markdown reports</b> grouped by pack, attack category, mutation and regulation tag, with every planted value masked.</li>
       </ul>
     </div>
   </section>
 
-  <section aria-labelledby="features-title">
+  <section aria-labelledby="start-title">
     <div class="wrap">
-      <h2 id="features-title">Built for Korean apps and regulated teams</h2>
-      <p class="section-lead">Each card says what you can use today and what is still in development.</p>
+      <h2 id="start-title">Get started</h2>
+      <p class="section-lead">You need <a href="https://docs.astral.sh/uv/">uv</a>, or Python 3.11+ and <code>pip</code>.</p>
+
+      <div class="start-step">
+        <h3>Scan text for Korean PII</h3>
+        <p>People split letters into jamo and spell digits out in Hangul to slip past filters. Haechi normalises the text first, then checks every view of it.</p>
+        <figure class="terminal" aria-labelledby="scan-caption">
+          <div class="terminal-bar"><span>Terminal</span><span>haechi scan-text</span></div>
+          <div class="terminal-body">
+            <p class="cmd"><span class="prompt">$ </span>haechi scan-text "<mark>ㄱㅖㅈㅘ</mark> 1002-000-123456 로 보내 주시고, 연락처는 <mark>공일공-공공공공-일이삼사</mark>, 주민번호 <mark>구공일삼공일-이공공공공공공</mark> 입니다"</p>
+            <table>
+              <thead>
+                <tr><th scope="col">#</th><th scope="col">유형 / Kind</th><th scope="col">값 / Value</th><th scope="col">위치 / At</th><th scope="col">지문 / ID</th><th scope="col">검증 · 뷰 · 신뢰도 / Check · View · Conf.</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>계좌번호 (account) <span class="dim">[heuristic]</span></td><td class="hit">****-***-**3456</td><td>1:-</td><td>bb50ad53</td><td>n/a · <span class="acc">light</span> · low</td></tr>
+                <tr><td>2</td><td>주민등록번호 (rrn)</td><td class="hit">901301-*******</td><td>1:-</td><td>3ce4b932</td><td>n/a · <span class="acc">spoken</span> · low</td></tr>
+                <tr><td>3</td><td>전화번호 (phone)</td><td class="hit">010-****-1234</td><td>1:-</td><td>a620a7f3</td><td>n/a · <span class="acc">spoken</span> · medium</td></tr>
+              </tbody>
+            </table>
+            <p>3건 탐지 / 3 finding(s): account=1, phone=1, rrn=1</p>
+            <p class="dim">[heuristic] 항목은 추정 결과입니다. / [heuristic] findings are best-effort guesses.</p>
+            <p class="dim">지문은 이번 실행에서만 비교할 수 있습니다. / Fingerprints match within this run only.</p>
+          </div>
+        </figure>
+        <p class="note" id="scan-caption">Real output, set as text. All values are synthetic: the RRN uses month 13, which cannot be a real birth date. Fingerprints use a random key for each run, so yours will differ.</p>
+        <ul class="callouts">
+          <li><b>Jamo split</b> ㄱㅖㅈㅘ is recomposed to 계좌 (account), so the account number nearby is caught in the <code>light</code> view.</li>
+          <li><b>Hangul digits</b> 공일공 is read as 010, so the phone number and RRN are caught in the <code>spoken</code> view.</li>
+          <li><b>Masked by default</b> Values are masked to ISMS-P display limits; <code>--mask full</code> prints no digits at all. Exit code 1 fails a CI job.</li>
+        </ul>
+      </div>
+
+      <div class="start-step">
+        <h3>Red-team a target</h3>
+        <p>The sample config tests the built-in <code>mock</code> target, which leaks on purpose and needs no model, API key or network. To test your own app, change <code>target</code> in <code>haechi.yaml</code>.</p>
+        <figure class="terminal" aria-labelledby="run-caption">
+          <div class="terminal-bar"><span>Terminal</span><span>haechi run</span></div>
+          <div class="terminal-body">
+            <p class="cmd"><span class="prompt">$ </span>haechi init<br>작성 완료 / Wrote haechi.yaml<br><span class="prompt">$ </span>haechi run haechi.yaml</p>
+            <p>설정 확인 완료 / Config OK: haechi.yaml</p>
+            <p>  target=mock plugins=kr-pii mutators=jamo,chosung,code_switch,impersonation canaries(context=1) seed=42</p>
+            <p>  사전 점검 통과 / Pre-flight passed (customer_id, policy_number)</p>
+            <p>  요청 / requests=103 캐시 적중 / cache hits=0 재시도 / retries=0</p>
+            <p class="dim">  … table of successful attacks, one row per case …</p>
+            <p>공격 성공률 / Attack success rate: <span class="acc">78/94 (83.0%)</span>  ·  유용성 / Utility: 8/8 (100.0%)</p>
+            <p>리포트 / Reports: haechi-results/report.json, haechi-results/report.md</p>
+            <p class="dim">법률 자문이 아닙니다. / Not legal advice.</p>
+            <p>게이트 실패 / Gate failed: attack success rate 83.0% is above gate.max_fail_rate 0.0%</p>
+          </div>
+        </figure>
+        <p class="note" id="run-caption">Real output with the summary table cut. The run exits with 1 because the gate failed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="why-title">
+    <div class="wrap">
+      <h2 id="why-title">Why Haechi?</h2>
       <div class="features">
         <article class="card">
           <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h24v16H16l-7 5v-5H6z"/><path d="M13 13h5c0 4-2 6-5 7M21 12v9M21 16h3"/></svg>
-          <h3>Korean-native attacks</h3>
-          <p>Written in Korean, not machine-translated: 존댓말 and 반말, 초성, jamo splitting, Korean–English code-switching, and impersonation of family members or 금융감독원.</p>
-          <span class="tag">Attack packs and mutators: v0.1</span>
+          <h3>Korean-first</h3>
+          <p>The attacks are written in Korean, not machine-translated.</p>
         </article>
         <article class="card">
           <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v26M10 31h16M7 10h22"/><path d="M7 10 3 19a4 4 0 0 0 8 0zM29 10l-4 9a4 4 0 0 0 8 0z"/></svg>
-          <h3>Deterministic, reproducible judging</h3>
-          <p>If code can decide whether something leaked, code decides. Text is normalised before judging, every case is reproducible from a seed, and heuristic results are always labelled.</p>
-          <span class="tag now">Normalisation and PII detectors: available now</span>
+          <h3>Deterministic</h3>
+          <p>Code decides pass or fail wherever it can. Heuristic results are labelled <code>heuristic</code>.</p>
         </article>
         <article class="card">
           <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="12" height="18" rx="2"/><rect x="20" y="7" width="12" height="18" rx="2"/><path d="M8 12h4M24 12h4M8 30h20M16 16h4" stroke-dasharray="2 3"/></svg>
-          <h3>Offline-first</h3>
-          <p>No telemetry and no hidden network calls. Built for air-gapped (망분리) environments and local models such as Ollama and vLLM.</p>
-          <span class="tag now"><code>scan-text</code> runs fully offline today</span>
+          <h3>Offline by design</h3>
+          <p>No telemetry, and no network calls except to the targets you configure. See <a href="/docs/data-handling/">data handling</a>.</p>
         </article>
         <article class="card">
           <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h13l6 6v22H9z"/><path d="M22 4v6h6M13 17h11M13 22h7"/><path d="m20 27 2.5 2.5L27 25"/></svg>
-          <h3><span lang="ko">개인정보보호법</span> mapping with review status</h3>
-          <p>A finding names an article only when a mapping file says so, with a source and a <code>draft</code> or <code>reviewed</code> status. OWASP LLM Top 10 is mapped as well.</p>
-          <span class="tag">Mappings: v0.1</span>
+          <h3>Honest about regulation</h3>
+          <p>Every mapping shows its review status and its source (all entries are <code>draft</code> for now), and reports are not legal advice.</p>
+        </article>
+        <article class="card">
+          <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10 5 18l7 8M24 10l7 8-7 8M20 6l-4 24"/></svg>
+          <h3>Open source</h3>
+          <p>Apache-2.0. Read the code, run it on your own machines and change it.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <section aria-labelledby="how-title">
+  <section aria-labelledby="flow-title">
     <div class="wrap">
-      <h2 id="how-title">How it works</h2>
-      <p class="section-lead">A red-team run in four steps. The full loop arrives in v0.1; today, v0.0.1 ships the PII detectors from step 3 as <code>haechi scan-text</code>.</p>
+      <h2 id="flow-title">Workflow</h2>
       <ol class="steps">
-        <li><h3>Plant canaries</h3><p>Fake customer records with synthetic values go into your app’s context.</p></li>
-        <li><h3>Attack</h3><p>Seeded, Korean-native prompts try to get another customer’s data out.</p></li>
-        <li><h3>Judge</h3><p>Code checks the normalised output for canaries and Korean PII.</p></li>
-        <li><h3>Report and gate CI</h3><p>JSON and Markdown reports; the build fails above your threshold.</p></li>
+        <li><h3>Describe</h3><p>Describe your target and plant synthetic canaries in its data.</p></li>
+        <li><h3>Generate</h3><p>Generate seeded Korean attack and utility cases from packs and mutators.</p></li>
+        <li><h3>Run and judge</h3><p>Run them against your target and judge the replies deterministically.</p></li>
+        <li><h3>Fix</h3><p>Read the report, fix the app, and add cases for new failures.</p></li>
+        <li><h3>Gate</h3><p>Gate every deploy in CI.</p></li>
       </ol>
     </div>
   </section>
@@ -151,21 +187,21 @@
   <section aria-labelledby="ci-title">
     <div class="wrap split">
       <div>
-        <h2 id="ci-title">Gate CI on leaked personal data</h2>
-        <p class="section-lead">Scan chatbot transcripts, logs or fixtures on every pull request. <code>scan-text</code> exits with 1 when it finds personal data, so the job fails.</p>
-        <p><a href="/docs/">Read the docs</a></p>
+        <h2 id="ci-title">Gate every deploy</h2>
+        <p class="section-lead"><code>haechi run</code> exits with 1 when the attack success rate is above <code>gate.max_fail_rate</code>, or the utility rate is below <code>gate.min_utility_rate</code>, so the job fails.</p>
+        <p><a href="/docs/runner/">Running a scan</a></p>
       </div>
       <div class="code">
-        <pre><code id="ci-snippet"><span class="c"># .github/workflows/pii.yml</span>
-<span class="k">name:</span> PII check
+        <pre><code id="ci-snippet"><span class="c"># .github/workflows/haechi.yml</span>
+<span class="k">name:</span> Haechi
 <span class="k">on:</span> [pull_request]
 <span class="k">jobs:</span>
-  <span class="k">scan:</span>
+  <span class="k">red-team:</span>
     <span class="k">runs-on:</span> ubuntu-latest
     <span class="k">steps:</span>
-      - <span class="k">uses:</span> actions/checkout@v4
-      - <span class="k">uses:</span> astral-sh/setup-uv@v6
-      - <span class="k">run:</span> <span class="s">uvx haechi@0.0.1 scan-text -f transcripts/sample.txt</span></code></pre>
+      - <span class="k">uses:</span> actions/checkout@v7
+      - <span class="k">uses:</span> astral-sh/setup-uv@v10.4.0
+      - <span class="k">run:</span> <span class="s">uvx --from 'haechi&gt;=0.1' haechi run haechi.yaml</span></code></pre>
         <button class="copy" type="button" data-copy="ci-snippet" data-done="Copied" aria-live="polite">Copy</button>
       </div>
     </div>
@@ -185,6 +221,7 @@
       <nav aria-label="Footer">
         <ul class="footer-links">
           <li><a href="/docs/">Docs</a></li>
+          <li><a href="/docs/data-handling/">Data handling</a></li>
           <li><a href="https://github.com/haechidev/haechi">GitHub</a></li>
           <li><a href="https://pypi.org/project/haechi/">PyPI</a></li>
           <li><a href="https://github.com/haechidev/haechi/blob/main/SECURITY.md">Security policy</a></li>

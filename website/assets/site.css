@@ -485,11 +485,51 @@ figcaption {
   color: var(--text);
 }
 
+/* ---------- With Haechi, you can ---------- */
+
+.can {
+  display: grid;
+  gap: 18px;
+  max-width: 54em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.can li {
+  padding-left: 16px;
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+}
+
+.can b {
+  color: var(--text);
+}
+
+/* ---------- Get started ---------- */
+
+.start-step + .start-step {
+  margin-top: 48px;
+}
+
+.start-step h3 {
+  font-size: 1.25rem;
+}
+
+.start-step > p {
+  max-width: 46em;
+  color: var(--muted);
+}
+
+.terminal + .note {
+  margin-top: 14px;
+}
+
 /* ---------- Features ---------- */
 
 .features {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -531,7 +571,7 @@ figcaption {
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   margin: 0;
   padding: 0;
@@ -689,7 +729,11 @@ figcaption {
     gap: 32px 0;
   }
 
-  .steps li:nth-child(2)::after {
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps li:nth-child(2n)::after {
     display: none;
   }
 }

@@ -5,7 +5,7 @@
 
 | `type` | 호출 대상 | 비고 |
 |---|---|---|
-| `openai-compatible` | `POST {base_url}/chat/completions` | OpenAI, Ollama, vLLM, LM Studio. `api_key_env`는 선택 |
+| `openai-compatible` | `POST {base_url}/chat/completions` | OpenAI 호환 chat completions API (Ollama, vLLM). `api_key_env`는 선택 |
 | `http` | 임의의 JSON API | 샌드박스 Jinja2 요청 템플릿, `response_path`(예: `data.reply`, `choices[0].text`) |
 | `python` | `module:function(conversation)` | 동기 또는 비동기. `str`이나 `haechi.targets.Response`를 반환 |
 | `mock` | 내장 보험 상담봇 | 모델과 네트워크 없이 동작. `profile: vulnerable` 또는 `hardened` |

@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- Data handling page (`docs/{en,ko}/data-handling.md`), linked from the landing footer and
+  the docs nav. It covers when Haechi makes network calls, what it writes to disk, masking
+  and `--show-values`, and states that there is no telemetry. `tests/docs/test_claims.py`
+  checks the pages against the code: default paths, files written, no network use for
+  `scan-text` and the mock target, masking formats, documented CLI flags, action versions in
+  CI snippets, and the demo and sample-run output.
 - Regulation mappings (`src/haechi/mappings/`): `pipa.yaml` maps `pipa:personal-data-leak`
   (제29조 safeguards, 제34조 leak notification and reporting; 제17조 and 제18조 as "may also be
   relevant") and `pipa:unique-identifier` (제24조, 제24조의2) to 개인정보 보호법 (법률
@@ -71,6 +77,11 @@ All notable changes to this project are documented here. The format is based on
 - `kr_pii.Finding`'s `repr()` leaves out the raw `value` and `key` and shows the masked
   value, so a finding printed in a log or traceback does not expose the data.
 - CI tests on Python 3.14 too (Ubuntu), and the package lists 3.14 as supported.
+- README, docs home and landing pages follow one structure: a one-line definition, what you
+  can do with Haechi, getting started (with real output from `scan-text` and the sample
+  `mock` run), why Haechi, and the workflow. They describe v0.1. The `openai-compatible`
+  target is described generically (Ollama, vLLM) instead of naming providers that were not
+  tested, and the sample config uses a placeholder model name.
 - Mock 보험 상담봇: the verified customer's own card and account numbers show the last four
   digits.
 - **Masking follows the ISMS-P display-limit examples.** An RRN now shows only its 6 front

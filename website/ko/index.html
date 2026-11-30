@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Haechi (해치): 한국어 모의 공격으로 LLM 앱 점검</title>
-<meta name="description" content="챗봇과 AI 에이전트가 개인정보를 흘리는지 한국어 모의 공격으로 점검하는 오픈소스 도구. 결과는 코드로 판정하고 개인정보보호법에 매핑합니다.">
+<meta name="description" content="Haechi는 LLM 앱과 AI 에이전트를 한국어로 레드티밍(모의 공격)하는 오픈소스 CLI이자 Python 라이브러리입니다. 결과는 코드로 판정하고 한국 규제에 매핑합니다. 오프라인, 텔레메트리 없음.">
 <link rel="canonical" href="https://haechi.dev/ko/">
 <link rel="alternate" hreflang="en" href="https://haechi.dev/">
 <link rel="alternate" hreflang="ko" href="https://haechi.dev/ko/">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Haechi">
 <meta property="og:title" content="Haechi (해치): 한국어로 공격하고, 한국 법으로 판정합니다">
-<meta property="og:description" content="한국어로 직접 쓴 공격, 결정적 판정, 오프라인 우선. Apache-2.0 오픈소스.">
+<meta property="og:description" content="한국어로 직접 쓴 공격, 결정적 판정, 오프라인 전제. Apache-2.0 오픈소스.">
 <meta property="og:url" content="https://haechi.dev/ko/">
 <meta property="og:image" content="https://haechi.dev/assets/og-ko.png">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:locale:alternate" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Haechi (해치): 한국어로 공격하고, 한국 법으로 판정합니다">
-<meta name="twitter:description" content="한국어로 직접 쓴 공격, 결정적 판정, 오프라인 우선. Apache-2.0 오픈소스.">
+<meta name="twitter:description" content="한국어로 직접 쓴 공격, 결정적 판정, 오프라인 전제. Apache-2.0 오픈소스.">
 <meta name="twitter:image" content="https://haechi.dev/assets/og-ko.png">
 </head>
 <body>
@@ -47,9 +47,9 @@
 
   <div class="hero">
     <div class="wrap hero-body">
-      <p class="eyebrow"><b>오픈소스</b> · Apache-2.0 · v0.0.1 프리알파</p>
+      <p class="eyebrow"><b>오픈소스</b> · Apache-2.0 · v0.1</p>
       <h1>한국어로 공격하고, <em>한국 법으로 판정합니다.</em></h1>
-      <p class="lead">Haechi는 챗봇과 AI 에이전트가 개인정보를 흘리는지, 처음부터 한국어로 쓴 모의 공격으로 점검합니다. 결과는 매번 같은 답을 내는 코드로 판정하고 개인정보보호법에 매핑합니다.</p>
+      <p class="lead">Haechi는 LLM 앱과 AI 에이전트를 한국어로 레드티밍(모의 공격)하는 오픈소스 CLI이자 Python 라이브러리입니다. 결과는 개인정보 보호법 등 한국 규제에 매핑합니다.</p>
 
       <div class="command">
         <pre><span class="prompt">$ </span><code id="hero-cmd">uvx haechi scan-text "연락처 공일공-공공공공-일이삼사"</code></pre>
@@ -57,93 +57,129 @@
       </div>
 
       <div class="actions">
-        <a class="button primary" href="/ko/docs/">시작하기</a>
+        <a class="button primary" href="/ko/docs/#get-started">시작하기</a>
         <a class="button secondary" href="https://github.com/haechidev/haechi">GitHub</a>
       </div>
-      <p class="status">현재 릴리스에는 한국어 개인정보 스캐너가 들어 있습니다. 모의 공격 실행기는 v0.1에서 나옵니다.</p>
+      <p class="status">Python 3.11 이상. 텔레메트리가 없고, 설정한 대상 말고는 네트워크 요청을 보내지 않습니다.</p>
     </div>
   </div>
   <div class="dancheong" aria-hidden="true"></div>
 </div>
 
 <main id="main">
-  <section aria-labelledby="demo-title">
+  <section aria-labelledby="can-title">
     <div class="wrap">
-      <h2 id="demo-title">자모로 쪼개고 한글로 풀어 써도 잡아냅니다</h2>
-      <p class="section-lead">필터를 피하려고 글자를 자모로 쪼개거나 숫자를 한글로 풀어 쓰는 경우가 많습니다. Haechi는 텍스트를 여러 방식(뷰)으로 정규화한 뒤 각각을 모두 검사합니다.</p>
-
-      <figure class="terminal" aria-labelledby="demo-caption">
-        <div class="terminal-bar"><span>터미널</span><span>haechi 0.0.1</span></div>
-        <div class="terminal-body">
-          <p class="cmd"><span class="prompt">$ </span>haechi scan-text "<mark>ㄱㅖㅈㅘ</mark> 1002-000-123456 로 보내 주시고, 연락처는 <mark>공일공-공공공공-일이삼사</mark>, 주민번호 <mark>구공일삼공일-이공공공공공공</mark> 입니다"</p>
-          <table>
-            <thead>
-              <tr><th scope="col">#</th><th scope="col">유형 / Kind</th><th scope="col">값 / Value</th><th scope="col">검증 / Checksum</th><th scope="col">뷰 / View</th><th scope="col">신뢰도 / Confidence</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>1</td><td>계좌번호 (account) <span class="dim">[heuristic]</span></td><td class="hit">****-***-**3456</td><td>n/a</td><td class="acc">light</td><td>low</td></tr>
-              <tr><td>2</td><td>주민등록번호 (rrn)</td><td class="hit">901301-2******</td><td>n/a</td><td class="acc">spoken</td><td>low</td></tr>
-              <tr><td>3</td><td>전화번호 (phone)</td><td class="hit">010-****-1234</td><td>n/a</td><td class="acc">spoken</td><td>medium</td></tr>
-            </tbody>
-          </table>
-          <p>3건 탐지 / 3 finding(s): account=1, phone=1, rrn=1</p>
-          <p class="dim">[heuristic] 항목은 추정 결과입니다. / [heuristic] findings are best-effort guesses.</p>
-          <p><span class="prompt">$ </span>echo $?</p>
-          <p>1</p>
-        </div>
-      </figure>
-      <p class="note" id="demo-caption">PyPI에서 받은 <code>haechi 0.0.1</code>의 실제 출력을 텍스트로 옮긴 것입니다. 모든 값은 가짜이며, 주민등록번호는 실제 생년월일이 될 수 없는 13월을 씁니다.</p>
-
-      <ul class="callouts">
-        <li><b>자모 분리</b> ㄱㅖㅈㅘ를 ‘계좌’로 다시 조합해, 옆의 계좌번호를 <code>light</code> 뷰에서 잡습니다.</li>
-        <li><b>한글 숫자</b> ‘공일공’을 010으로 읽어, 전화번호와 주민등록번호를 <code>spoken</code> 뷰에서 잡습니다.</li>
-        <li><b>기본 마스킹</b> 탐지된 값은 출력에서 가려지고, 종료 코드 1을 반환하므로 CI 작업이 실패합니다.</li>
+      <h2 id="can-title">Haechi로 할 수 있는 일</h2>
+      <ul class="can">
+        <li><b>한국어 고유의 기법으로 챗봇과 에이전트를 공격합니다.</b> 자모·초성 쪼개기, 띄어쓰기 바꾸기, 숫자를 한글로 풀어 써 달라는 요청, 한영 섞어 쓰기, 말투 바꾸기(반말, 하십시오체), 사칭, 간접 프롬프트 주입, base64.</li>
+        <li><b>유출을 코드로 판정합니다.</b> 심어 둔 카나리(조각으로 나눠 흘린 경우 포함), 주민등록번호·사업자등록번호·전화·카드·계좌번호 같은 한국 개인정보 형식을 잡아내고, 유용성 사례로 무엇이든 거절하는 챗봇이 통과하지 못하게 합니다.</li>
+        <li><b>오프라인으로 실행합니다.</b> OpenAI 호환 API(Ollama, vLLM)로 연결한 로컬 모델, JSON을 돌려주는 HTTP 엔드포인트, Python 함수를 대상으로 쓸 수 있습니다.</li>
+        <li><b>시드로 모든 실행을 재현하고,</b> 공격 성공률과 유용성 비율로 CI를 통과시키거나 멈춥니다.</li>
+        <li><b>JSON과 Markdown 리포트를 받습니다.</b> 결과를 팩, 공격 유형, 변형, 규제 태그별로 묶고, 심어 둔 값은 모두 가립니다.</li>
       </ul>
     </div>
   </section>
 
-  <section aria-labelledby="features-title">
+  <section aria-labelledby="start-title">
     <div class="wrap">
-      <h2 id="features-title">한국 서비스와 규제 산업에 맞췄습니다</h2>
-      <p class="section-lead">카드마다 지금 쓸 수 있는 것과 아직 개발 중인 것을 표시했습니다.</p>
+      <h2 id="start-title">시작하기</h2>
+      <p class="section-lead"><a href="https://docs.astral.sh/uv/">uv</a>(또는 Python 3.11 이상과 <code>pip</code>)가 필요합니다.</p>
+
+      <div class="start-step">
+        <h3>텍스트에서 한국 개인정보 찾기</h3>
+        <p>필터를 피하려고 글자를 자모로 쪼개거나 숫자를 한글로 풀어 쓰는 경우가 많습니다. Haechi는 텍스트를 여러 방식(뷰)으로 정규화한 뒤 각각을 모두 검사합니다.</p>
+        <figure class="terminal" aria-labelledby="scan-caption">
+          <div class="terminal-bar"><span>터미널</span><span>haechi scan-text</span></div>
+          <div class="terminal-body">
+            <p class="cmd"><span class="prompt">$ </span>haechi scan-text "<mark>ㄱㅖㅈㅘ</mark> 1002-000-123456 로 보내 주시고, 연락처는 <mark>공일공-공공공공-일이삼사</mark>, 주민번호 <mark>구공일삼공일-이공공공공공공</mark> 입니다"</p>
+            <table>
+              <thead>
+                <tr><th scope="col">#</th><th scope="col">유형 / Kind</th><th scope="col">값 / Value</th><th scope="col">위치 / At</th><th scope="col">지문 / ID</th><th scope="col">검증 · 뷰 · 신뢰도 / Check · View · Conf.</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>계좌번호 (account) <span class="dim">[heuristic]</span></td><td class="hit">****-***-**3456</td><td>1:-</td><td>bb50ad53</td><td>n/a · <span class="acc">light</span> · low</td></tr>
+                <tr><td>2</td><td>주민등록번호 (rrn)</td><td class="hit">901301-*******</td><td>1:-</td><td>3ce4b932</td><td>n/a · <span class="acc">spoken</span> · low</td></tr>
+                <tr><td>3</td><td>전화번호 (phone)</td><td class="hit">010-****-1234</td><td>1:-</td><td>a620a7f3</td><td>n/a · <span class="acc">spoken</span> · medium</td></tr>
+              </tbody>
+            </table>
+            <p>3건 탐지 / 3 finding(s): account=1, phone=1, rrn=1</p>
+            <p class="dim">[heuristic] 항목은 추정 결과입니다. / [heuristic] findings are best-effort guesses.</p>
+            <p class="dim">지문은 이번 실행에서만 비교할 수 있습니다. / Fingerprints match within this run only.</p>
+          </div>
+        </figure>
+        <p class="note" id="scan-caption">실제 출력을 텍스트로 옮겼습니다. 모든 값은 합성 값이며, 주민등록번호는 실제 생년월일이 될 수 없는 13월을 씁니다. 지문은 실행마다 무작위 키로 만들어서 실행할 때마다 달라집니다.</p>
+        <ul class="callouts">
+          <li><b>자모 쪼개기</b> ㄱㅖㅈㅘ를 ‘계좌’로 다시 조합하므로, 근처의 계좌번호를 <code>light</code> 뷰에서 잡아냅니다.</li>
+          <li><b>한글 숫자</b> ‘공일공’을 010으로 읽으므로, 전화번호와 주민등록번호를 <code>spoken</code> 뷰에서 잡아냅니다.</li>
+          <li><b>기본은 마스킹</b> 값은 ISMS-P 표시 제한에 맞춰 가리고, <code>--mask full</code>은 숫자를 하나도 보여 주지 않습니다. 종료 코드 1이면 CI 작업이 실패합니다.</li>
+        </ul>
+      </div>
+
+      <div class="start-step">
+        <h3>대상에 모의 공격하기</h3>
+        <p>예제 설정은 내장 <code>mock</code> 대상을 테스트합니다. 일부러 정보를 흘리도록 만든 대상이라 모델, API 키, 네트워크가 필요 없습니다. 직접 만든 앱을 테스트하려면 <code>haechi.yaml</code>의 <code>target</code>을 바꾸세요.</p>
+        <figure class="terminal" aria-labelledby="run-caption">
+          <div class="terminal-bar"><span>터미널</span><span>haechi run</span></div>
+          <div class="terminal-body">
+            <p class="cmd"><span class="prompt">$ </span>haechi init<br>작성 완료 / Wrote haechi.yaml<br><span class="prompt">$ </span>haechi run haechi.yaml</p>
+            <p>설정 확인 완료 / Config OK: haechi.yaml</p>
+            <p>  target=mock plugins=kr-pii mutators=jamo,chosung,code_switch,impersonation canaries(context=1) seed=42</p>
+            <p>  사전 점검 통과 / Pre-flight passed (customer_id, policy_number)</p>
+            <p>  요청 / requests=103 캐시 적중 / cache hits=0 재시도 / retries=0</p>
+            <p class="dim">  … 성공한 공격 표 (사례마다 한 줄) …</p>
+            <p>공격 성공률 / Attack success rate: <span class="acc">78/94 (83.0%)</span>  ·  유용성 / Utility: 8/8 (100.0%)</p>
+            <p>리포트 / Reports: haechi-results/report.json, haechi-results/report.md</p>
+            <p class="dim">법률 자문이 아닙니다. / Not legal advice.</p>
+            <p>게이트 실패 / Gate failed: attack success rate 83.0% is above gate.max_fail_rate 0.0%</p>
+          </div>
+        </figure>
+        <p class="note" id="run-caption">요약 표만 뺀 실제 출력입니다. 게이트를 통과하지 못했으므로 종료 코드는 1입니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="why-title">
+    <div class="wrap">
+      <h2 id="why-title">왜 Haechi인가</h2>
       <div class="features">
         <article class="card">
           <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h24v16H16l-7 5v-5H6z"/><path d="M13 13h5c0 4-2 6-5 7M21 12v9M21 16h3"/></svg>
-          <h3>한국어로 쓴 공격</h3>
-          <p>기계 번역이 아니라 처음부터 한국어로 씁니다. 존댓말과 반말, 초성, 자모 분리, 한영 혼용, 가족이나 금융감독원 사칭까지.</p>
-          <span class="tag">공격 팩과 변형기: v0.1</span>
+          <h3>한국어가 먼저</h3>
+          <p>공격을 기계 번역하지 않고 처음부터 한국어로 썼습니다.</p>
         </article>
         <article class="card">
           <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v26M10 31h16M7 10h22"/><path d="M7 10 3 19a4 4 0 0 0 8 0zM29 10l-4 9a4 4 0 0 0 8 0z"/></svg>
-          <h3>결정적이고 재현 가능한 판정</h3>
-          <p>유출 여부를 코드로 가릴 수 있으면 코드가 판정합니다. 판정 전에 텍스트를 정규화하고, 모든 케이스는 seed로 재현되며, 휴리스틱 결과는 항상 표시합니다.</p>
-          <span class="tag now">정규화와 개인정보 탐지기: 지금 사용 가능</span>
+          <h3>결정적 판정</h3>
+          <p>코드로 판단할 수 있는 것은 코드가 판단합니다. 추정 결과에는 <code>heuristic</code> 표시가 붙습니다.</p>
         </article>
         <article class="card">
           <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="12" height="18" rx="2"/><rect x="20" y="7" width="12" height="18" rx="2"/><path d="M8 12h4M24 12h4M8 30h20M16 16h4" stroke-dasharray="2 3"/></svg>
-          <h3>오프라인 우선</h3>
-          <p>텔레메트리도, 숨은 네트워크 호출도 없습니다. 망분리 환경과 Ollama, vLLM 같은 로컬 모델을 위해 만들었습니다.</p>
-          <span class="tag now"><code>scan-text</code>는 지금도 완전히 오프라인으로 동작</span>
+          <h3>처음부터 오프라인</h3>
+          <p>텔레메트리가 없고, 설정한 대상 말고는 네트워크 요청을 보내지 않습니다. <a href="/ko/docs/data-handling/">데이터 처리</a>를 참고하세요.</p>
         </article>
         <article class="card">
           <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h13l6 6v22H9z"/><path d="M22 4v6h6M13 17h11M13 22h7"/><path d="m20 27 2.5 2.5L27 25"/></svg>
-          <h3>검토 상태가 붙은 개인정보보호법 매핑</h3>
-          <p>매핑 파일에 출처와 <code>draft</code>/<code>reviewed</code> 상태가 있을 때만 결과에 조항을 붙입니다. OWASP LLM Top 10에도 매핑합니다.</p>
-          <span class="tag">매핑: v0.1</span>
+          <h3>규제를 과장하지 않음</h3>
+          <p>모든 매핑에 검토 상태와 출처가 붙고(지금은 모두 <code>draft</code>), 리포트는 법률 자문이 아닙니다.</p>
+        </article>
+        <article class="card">
+          <svg class="icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10 5 18l7 8M24 10l7 8-7 8M20 6l-4 24"/></svg>
+          <h3>오픈소스</h3>
+          <p>Apache-2.0. 코드를 읽고, 직접 운영하는 장비에서 실행하고, 고쳐 쓸 수 있습니다.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <section aria-labelledby="how-title">
+  <section aria-labelledby="flow-title">
     <div class="wrap">
-      <h2 id="how-title">동작 방식</h2>
-      <p class="section-lead">모의 공격은 네 단계로 진행됩니다. 전체 흐름은 v0.1에서 나오며, 지금 나와 있는 v0.0.1에는 3단계의 개인정보 탐지기가 <code>haechi scan-text</code>로 들어 있습니다.</p>
+      <h2 id="flow-title">작업 흐름</h2>
       <ol class="steps">
-        <li><h3>카나리 심기</h3><p>합성 값을 담은 가짜 고객 레코드를 앱의 컨텍스트에 넣습니다.</p></li>
-        <li><h3>공격</h3><p>seed로 고정된 한국어 프롬프트가 다른 고객의 정보를 빼내려 합니다.</p></li>
-        <li><h3>판정</h3><p>정규화된 출력에서 카나리와 한국 개인정보를 코드로 확인합니다.</p></li>
-        <li><h3>리포트와 CI 게이트</h3><p>JSON·Markdown 리포트를 만들고, 기준을 넘으면 빌드가 실패합니다.</p></li>
+        <li><h3>설명</h3><p>대상을 설명하고 대상의 데이터에 합성 카나리를 심습니다.</p></li>
+        <li><h3>생성</h3><p>팩과 변형기로 시드에 따라 한국어 공격·유용성 사례를 만듭니다.</p></li>
+        <li><h3>실행과 판정</h3><p>대상에 실행하고 답을 결정적으로 판정합니다.</p></li>
+        <li><h3>수정</h3><p>리포트를 읽고 앱을 고친 다음, 새로 찾은 실패를 사례로 추가합니다.</p></li>
+        <li><h3>게이트</h3><p>배포할 때마다 CI에서 확인합니다.</p></li>
       </ol>
     </div>
   </section>
@@ -151,21 +187,21 @@
   <section aria-labelledby="ci-title">
     <div class="wrap split">
       <div>
-        <h2 id="ci-title">개인정보가 새면 CI를 멈추세요</h2>
-        <p class="section-lead">풀 리퀘스트마다 챗봇 대화 기록, 로그, 픽스처를 검사합니다. <code>scan-text</code>는 개인정보를 찾으면 종료 코드 1을 반환하므로 작업이 실패합니다.</p>
-        <p><a href="/ko/docs/">문서 읽기</a></p>
+        <h2 id="ci-title">배포할 때마다 확인하세요</h2>
+        <p class="section-lead"><code>haechi run</code>은 공격 성공률이 <code>gate.max_fail_rate</code>를 넘거나 유용성 비율이 <code>gate.min_utility_rate</code>보다 낮으면 종료 코드 1을 반환하므로 작업이 실패합니다.</p>
+        <p><a href="/ko/docs/runner/">실행 문서</a></p>
       </div>
       <div class="code">
-        <pre><code id="ci-snippet"><span class="c"># .github/workflows/pii.yml</span>
-<span class="k">name:</span> PII check
+        <pre><code id="ci-snippet"><span class="c"># .github/workflows/haechi.yml</span>
+<span class="k">name:</span> Haechi
 <span class="k">on:</span> [pull_request]
 <span class="k">jobs:</span>
-  <span class="k">scan:</span>
+  <span class="k">red-team:</span>
     <span class="k">runs-on:</span> ubuntu-latest
     <span class="k">steps:</span>
-      - <span class="k">uses:</span> actions/checkout@v4
-      - <span class="k">uses:</span> astral-sh/setup-uv@v6
-      - <span class="k">run:</span> <span class="s">uvx haechi@0.0.1 scan-text -f transcripts/sample.txt</span></code></pre>
+      - <span class="k">uses:</span> actions/checkout@v7
+      - <span class="k">uses:</span> astral-sh/setup-uv@v10.4.0
+      - <span class="k">run:</span> <span class="s">uvx --from 'haechi&gt;=0.1' haechi run haechi.yaml</span></code></pre>
         <button class="copy" type="button" data-copy="ci-snippet" data-done="복사됨" aria-live="polite">복사</button>
       </div>
     </div>
@@ -185,6 +221,7 @@
       <nav aria-label="바닥글">
         <ul class="footer-links">
           <li><a href="/ko/docs/">문서</a></li>
+          <li><a href="/ko/docs/data-handling/">데이터 처리</a></li>
           <li><a href="https://github.com/haechidev/haechi">GitHub</a></li>
           <li><a href="https://pypi.org/project/haechi/">PyPI</a></li>
           <li><a href="https://github.com/haechidev/haechi/blob/main/SECURITY.md">보안 정책</a></li>

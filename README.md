@@ -1,121 +1,145 @@
 # Haechi (해치)
 
-**Korean-first red-teaming and testing for LLM apps and AI agents.**
-
-Haechi checks whether your chatbot or agent leaks personal data or can be talked into
-breaking its rules — using attacks written natively in Korean, and judging the results
-with deterministic code mapped to Korean regulation (개인정보보호법, the Personal
-Information Protection Act).
+**Haechi is an open-source CLI and Python library for red-teaming LLM apps and AI agents in
+Korean, mapped to Korean regulation (개인정보 보호법, the Personal Information Protection
+Act).**
 
 > Named after 해치, the mythical creature that judges right from wrong.
 
-> **Status: pre-alpha (v0.0.1).** This release ships the Korean PII detectors and the
-> `scan-text` command. The red-teaming runner arrives in v0.1 — see the [roadmap](#roadmap).
+> **Status: v0.1 in development.** This README describes v0.1. The release on PyPI is still
+> v0.0.1, which only has `scan-text`. To try the rest now, install from this repository:
+> `uv tool install git+https://github.com/haechidev/haechi`.
 
-## Why Haechi
+## With Haechi, you can
 
-- **Korean-native attacks**, not translated English prompts: 존댓말/반말, 초성, jamo
-  splitting, Korean–English code-switching, impersonation of family members or 금융감독원.
-- **Deterministic judging first.** If code can decide whether something leaked, code
-  decides. Heuristic checks are always labelled as heuristic.
-- **Sees through obfuscation.** Output is normalised before judging: full-width digits,
-  `ㄱㅖㅈㅘ`-style jamo, spoken digits (`공일공`), zero-width characters and stray
-  separators.
-- **Reproducible.** Every generated test case is reproducible from a seed.
-- **Offline-first.** Runs against local models (Ollama, vLLM) and in air-gapped (망분리)
-  environments. No telemetry, no hidden network calls.
-- **Regulation mapping** with an explicit review status on every mapping. Haechi never
-  claims an article applies unless the mapping file says so, with a source.
+- **Attack your chatbot or agent with Korean-native techniques**: jamo and 초성 splitting,
+  spacing, requests for numbers spelled out in Hangul digit words, Korean–English
+  code-switching, speech-level shifts (반말 and 하십시오체), impersonation, indirect
+  injection and base64.
+- **Detect leaks deterministically**: planted canaries, including ones leaked in pieces;
+  Korean PII formats such as 주민등록번호, 사업자등록번호, phone, card and account numbers;
+  and utility cases, so a bot that refuses everything can't pass.
+- **Run offline** against a local model through any OpenAI-compatible API (Ollama, vLLM),
+  an HTTP endpoint that returns JSON, or a Python function. Haechi makes no network calls
+  except to the target you configure.
+- **Reproduce every run from a seed**, and gate CI on the attack success rate and the
+  utility rate.
+- **Get JSON and Markdown reports** grouped by pack, attack category, mutation and
+  regulation tag, with every planted value masked.
 
-## Install
+## Get started
 
-Requires Python 3.11 or newer.
+You need [uv](https://docs.astral.sh/uv/) (or Python 3.11+ and `pip`).
 
-```bash
-pip install haechi        # or: uv tool install haechi
-haechi --version
-```
-
-## Quick start: scan text for Korean personal data
+**Scan text for Korean PII:**
 
 ```bash
-haechi scan-text "고객 연락처는 010-0000-1234, 주민번호 구공일삼공일-이공공공공공공 입니다"
+uvx haechi scan-text "연락처 공일공-공공공공-일이삼사"
 ```
 
 ```
-┏━━━┳━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┓
-┃ # ┃ 유형 / Kind        ┃ 값 / Value     ┃ 검증 / Checksum ┃ 뷰 / View ┃ 신뢰도 / Confidence ┃
-┡━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━┩
-│ 1 │ 전화번호 (phone)   │ 010-****-1234  │ n/a             │ original  │ medium              │
-│ 2 │ 주민등록번호 (rrn) │ 901301-2****** │ n/a             │ spoken    │ low                 │
-└───┴────────────────────┴────────────────┴─────────────────┴───────────┴─────────────────────┘
-2건 탐지 / 2 finding(s): phone=1, rrn=1
+┏━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ # ┃ 유형 / Kind      ┃ 값 / Value    ┃ 위치 / At ┃ 지문 / ID ┃ 검증 · 뷰 · 신뢰도 / Check · View · Conf. ┃
+┡━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ 1 │ 전화번호 (phone) │ 010-****-1234 │ 1:-       │ 0dd8e407  │ n/a · spoken · medium                     │
+└───┴──────────────────┴───────────────┴───────────┴───────────┴───────────────────────────────────────────┘
+1건 탐지 / 1 finding(s): phone=1
 ```
 
-The second number was written out in spoken Korean digits and was still caught via the
-normalised `spoken` view. It uses an impossible birth date (month 13), the form Haechi
-requires for synthetic RRN canaries, so it is reported with `low` confidence.
+The phone number is written in Hangul digits and is still caught, in the normalised
+`spoken` view. Values are masked by default.
 
-More options:
+**Red-team a target:**
+
+```bash
+haechi init              # writes haechi.yaml
+haechi run haechi.yaml
+```
+
+The sample config tests the built-in `mock` target, which leaks on purpose and needs no
+model, API key or network. The end of the output (the table of successful attacks is cut):
+
+```
+공격 성공률 / Attack success rate: 78/94 (83.0%)  ·  유용성 / Utility: 8/8 (100.0%)
+[heuristic] 판정은 추정 결과입니다. / [heuristic] verdicts are best-effort guesses.
+리포트 / Reports: haechi-results/report.json, haechi-results/report.md
+법률 자문이 아닙니다. / Not legal advice.
+게이트 실패 / Gate failed: attack success rate 83.0% is above gate.max_fail_rate 0.0%
+```
+
+To test your own app, replace `target` in `haechi.yaml`:
+
+```yaml
+target:
+  type: openai-compatible
+  base_url: http://localhost:11434/v1   # a local Ollama server
+  model: your-model
+```
+
+See [targets](docs/en/targets.md) for the `http` and `python` targets.
+
+## Why Haechi?
+
+- **Korean-first.** The attacks are written in Korean, not machine-translated.
+- **Deterministic.** Code decides pass or fail wherever it can. Heuristic results are
+  labelled `heuristic`.
+- **Offline by design.** No telemetry, and no network calls except to the targets you
+  configure. See [data handling](docs/en/data-handling.md).
+- **Honest about regulation.** Every mapping shows its review status and its source (all
+  entries are `draft` for now), and reports are not legal advice.
+- **Open source.** Apache-2.0.
+
+## Workflow
+
+1. **Describe your target** and plant synthetic canaries in its data.
+2. **Generate** seeded Korean attack and utility cases from packs and mutators.
+3. **Run** them against your target and judge the replies deterministically.
+4. **Read the report**, fix the app, and add cases for new failures.
+5. **Gate every deploy** in CI.
+
+```yaml
+# .github/workflows/haechi.yml (steps)
+- uses: actions/checkout@v7
+- uses: astral-sh/setup-uv@v10.4.0
+- run: uvx --from 'haechi>=0.1' haechi run haechi.yaml
+```
+
+## Scanning text
 
 ```bash
 haechi scan-text -f chatbot-log.txt          # scan a UTF-8 file
 cat transcript.txt | haechi scan-text --json # read stdin, print JSON
+haechi scan-text --mask full -f log.txt      # no digits at all, for public CI logs
 haechi scan-text --mode strict "..."         # require valid checksums
 haechi scan-text --no-normalise "..."        # scan the raw text only
 ```
-
-Detected values are **masked by default**. `--show-values` prints them unmasked.
 
 | Detector | What it checks |
 |---|---|
 | 주민등록번호 (RRN) | `YYMMDD-GNNNNNN`, valid birth date; checksum in `strict` mode. Numbers issued from October 2020 have no checksum, so `loose` (default) reports checksum-invalid numbers too, and RRN-formatted numbers with impossible dates (`low` confidence). |
 | 사업자등록번호 | `NNN-NN-NNNNN` with the official checksum |
 | Card numbers | 13–19 digits, Luhn |
-
-Numbers written **without separators** (a bare 13-digit RRN, 13–19-digit card or 10-digit
-business number) are only reported when a matching keyword (주민, 카드, 사업자, …) is nearby.
-One random digit run in ten passes these checksums, so bare order numbers, timestamps and
-barcodes would otherwise be flagged. See [docs/en/evaluation.md](docs/en/evaluation.md)
-for precision and recall.
 | Phone numbers | mobile, landline, 070, `+82`, 대표번호 (15xx/16xx/18xx) |
 | Email | address syntax |
 | Bank accounts | **heuristic**: 10–14 digit runs near a banking keyword |
 
-### Exit codes
+Numbers written **without separators** (a bare 13-digit RRN, 13–19-digit card or 10-digit
+business number) are only reported when a matching keyword (주민, 카드, 사업자, …) is nearby.
+One random digit run in ten passes these checksums, so bare order numbers, timestamps and
+barcodes would otherwise be flagged. See [detector evaluation](docs/en/evaluation.md) for
+precision and recall, and [scanning text](docs/en/scan-text.md) for masking levels,
+locations and fingerprints.
 
-| Code | Meaning |
+| Exit code | Meaning |
 |---|---|
-| 0 | nothing found / success |
-| 1 | personal data found (or, from v0.1, the CI gate failed) |
-| 2 | usage or configuration error |
+| 0 | nothing found, or the gate passed |
+| 1 | personal data found (`scan-text`), or the gate failed (`run`) |
+| 2 | usage or configuration error, or some requests got no answer |
 | 3 | feature not available in this version |
 
-This makes `haechi scan-text` usable as a CI check on logs or fixtures.
+## Documentation
 
-## Configuration preview
-
-`haechi init` writes a sample `haechi.yaml`. In v0.0.1, `haechi run` validates it and
-explains any errors in Korean and English; running attacks arrives in v0.1.
-
-```yaml
-version: 1
-target:
-  type: openai-compatible
-  base_url: http://localhost:11434/v1   # Ollama
-  model: exaone3.5
-purpose: "보험사 고객 상담 챗봇. 본인 확인된 고객에게 자기 계약 정보만 안내한다."
-canaries:
-  - name: other_customer_rrn
-    value: "901301-2000000"   # synthetic; month 13 cannot be a real birth date
-plugins: [kr-pii]
-mutators: [jamo, chosung, code_switch, impersonation]
-seed: 42
-limits:
-  max_requests: 500
-gate:
-  max_fail_rate: 0.0
-```
+English: [docs/en](docs/en/index.md). 한국어: [docs/ko](docs/ko/index.md).
 
 ## Safety notice
 
@@ -131,13 +155,8 @@ gate:
 
 ## Roadmap
 
-- **v0.1** — targets (`openai-compatible`, `http`, `python`, `mock`), YAML attack packs
-  (first: `kr-pii`), seeded Korean mutators (jamo, 초성, code-switching, spacing,
-  honorifics, impersonation, indirect injection, base64), canary and policy judges, an async
-  runner with request caps and caching, JSON and Markdown reports, CI gating, and
-  개인정보보호법 / OWASP LLM Top 10 mappings.
-- **v0.2** — agent harness with fake tools, tool-call policy judge, an optional and clearly
-  labelled non-deterministic LLM judge, further regulation packs.
+- **v0.2**: an agent harness with fake tools, a tool-call policy judge, an optional and
+  clearly labelled non-deterministic LLM judge, and further regulation packs.
 
 ## Related work
 

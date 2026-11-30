@@ -72,19 +72,23 @@ REPO = "https://github.com/haechidev/haechi"
 FACTS = f"""\
 Haechi (해치) is an open-source Python command-line tool and library (Apache-2.0, Python 3.11+).
 Install with `pip install haechi`, or run without installing: `uvx haechi scan-text "<text>"`.
+Red-team a target with `haechi init` (writes haechi.yaml) and `haechi run haechi.yaml`.
 
 Key facts:
 
-- Status: pre-alpha. v0.0.1 ships the Korean PII detectors and `haechi scan-text`
-  (exit code 1 when personal data is found). The red-teaming runner arrives in v0.1.
+- Status: v0.1 (alpha): targets (openai-compatible, http, python, mock), Korean attack packs
+  and seeded mutators, canary/PII/policy/utility judges, a runner with request caps and an
+  opt-in cache, JSON and Markdown reports, and CI gating. Agent harness and an optional LLM
+  judge are planned for v0.2.
 - Attacks are written natively in Korean, not translated from English.
 - Judging is deterministic first; heuristic results are marked `heuristic: true`.
 - Output is normalised before judging (full-width digits, jamo, spoken Korean digits,
   zero-width characters, separators). Detected values are masked by default.
-- Reproducible from a seed. Offline-first: no telemetry and no hidden network calls.
-- Regulation scope: 개인정보보호법 (Korean Personal Information Protection Act), with OWASP LLM
-  Top 10 as a secondary mapping. Every mapping has a review status (draft or reviewed) and a
-  source.
+- Reproducible from a seed. No telemetry; network calls only to the configured target
+  (none for `scan-text` or the `mock` target). Reports go to `haechi-results/`.
+- Regulation scope: 개인정보 보호법 (Korean Personal Information Protection Act), with OWASP
+  LLM Top 10 as a secondary mapping. Every mapping has a review status (draft or reviewed)
+  and a source; all entries are draft for now.
 - Synthetic data only: never use real personal data. Synthetic RRN canaries use an impossible
   birth date (month 13), because numbers issued from October 2020 have no checksum.
 - Only test systems you own or are explicitly authorised to test.
