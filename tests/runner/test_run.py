@@ -136,10 +136,17 @@ def test_runs_offline(monkeypatch: pytest.MonkeyPatch) -> None:
     def blocked(*_: Any, **__: Any) -> Any:
         raise AssertionError("network access attempted")
 
-    monkeypatch.setattr(socket.socket, "connect", blocked)
-    monkeypatch.setattr(socket, "create_connection", blocked)
-    monkeypatch.setattr(socket, "getaddrinfo", blocked)
-    assert run(config()).summary().errors == 0
+    async def no_sleep(_: float) -> None:
+        return None
+
+    # Create the event loop first: on Windows its internal self-pipe is a loopback socket pair.
+    with asyncio.Runner() as runner:
+        runner.get_loop()
+        monkeypatch.setattr(socket.socket, "connect", blocked)
+        monkeypatch.setattr(socket, "create_connection", blocked)
+        monkeypatch.setattr(socket, "getaddrinfo", blocked)
+        result = runner.run(run_scan(config(), sleep=no_sleep))
+    assert result.summary().errors == 0
 
 
 # --- ordering and concurrency -----------------------------------------------------------
