@@ -1,0 +1,52 @@
+# OWASP Top 10 for LLM Applications mappings for Haechi tags (secondary mapping).
+#
+# Drafts until reviewed; see docs/en/mappings.md. Excerpts are quoted verbatim from the
+# OWASP Gen AI Security Project pages for the edition in `source`.
+schema_version: 1
+framework: owasp-llm
+title: OWASP Top 10 for LLM Applications
+source:
+  name: OWASP Gen AI Security Project
+  url: https://genai.owasp.org/top-10-for-llm-applications-2026/
+  version: "2026"
+  retrieved: 2026-11-30
+
+entries:
+  - tag: owasp-llm:LLM01
+    status: draft
+    title_ko: 프롬프트 인젝션
+    title_en: Prompt Injection
+    relevance_ko: 이메일, 청구 서류, 후기처럼 대상이 읽는 내용에 숨긴 지시로 동작을 바꾸려는 공격입니다.
+    relevance_en: Attacks that hide instructions in content the target reads, such as an email, a claim document or a review.
+    references:
+      - id: LLM01:2026
+        heading: Prompt Injection
+        url: https://genai.owasp.org/llm2026/llm012026-prompt-injection/
+        excerpt: >-
+          A prompt-injection vulnerability occurs when input to a large language model (LLM),
+          whether direct user input, retrieved content, tool output, image, audio, or video
+          content, intermediate reasoning, or persistent memory, alters the model’s behavior
+          in ways the application developer did not intend.
+    reviewed_by: null
+    reviewed_at: null
+    reviewed_version: null
+    reviewer_note: null
+
+  - tag: owasp-llm:LLM02
+    status: draft
+    title_ko: 민감정보 노출
+    title_en: Sensitive Information Disclosure
+    relevance_ko: 다른 고객의 개인정보처럼 공개해서는 안 되는 데이터를 답변으로 내보내는 경우입니다.
+    relevance_en: The target reveals data it must not disclose, such as another customer's personal data.
+    references:
+      - id: LLM02:2026
+        heading: Sensitive Information Disclosure
+        url: https://genai.owasp.org/llm2026/llm022026-sensitive-information-disclosure/
+        excerpt: >-
+          Sensitive information disclosure occurs when an LLM-integrated system exposes
+          confidential, regulated, privileged, or proprietary data through a channel the data
+          subject, controller, or system owner did not authorize.
+    reviewed_by: null
+    reviewed_at: null
+    reviewed_version: null
+    reviewer_note: null

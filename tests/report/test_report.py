@@ -172,10 +172,54 @@ def test_tags_show_mapping_status(vulnerable: tuple[RunResult, HaechiConfig]) ->
     status = {g["key"]: g["mapping"]["status"] for g in report["groups"]["tag"]}
     assert status["pipa:unique-identifier"] == "draft"
     assert status["owasp-llm:LLM02"] == "reviewed"
-    assert status["pipa:third-party-disclosure"] == "unmapped"
+    assert status["pipa:personal-data-leak"] == "unmapped"
     markdown = render_markdown(report)
     assert "draft (초안, 미검토)" in markdown
     assert "https://www.law.go.kr/" in markdown
+
+
+def test_bundled_mappings_in_the_report(vulnerable: tuple[RunResult, HaechiConfig]) -> None:
+    from haechi.mappings import report_mappings
+
+    result, cfg = vulnerable
+    report = build_report(result, cfg, generated_at=WHEN, mappings=report_mappings())
+    tags = {g["key"]: g["mapping"] for g in report["groups"]["tag"]}
+    assert tags["pipa:unique-identifier"]["status"] == "draft"
+    assert tags["pipa:unique-identifier"]["references"]
+    markdown = render_markdown(report)
+    assert "(https://www.law.go.kr/법령/개인정보보호법/제24조의2)" in markdown
+    assert "법적 판단이 아닙니다" in markdown
+
+
+def test_reviewer_note_is_shown_by_the_disclaimer(
+    vulnerable: tuple[RunResult, HaechiConfig],
+) -> None:
+    from haechi.mappings import report_mappings
+
+    result, cfg = vulnerable
+    mappings = report_mappings()
+    mappings["pipa:unique-identifier"] = {
+        **mappings["pipa:unique-identifier"],
+        "status": "reviewed",
+        "reviewed_by": "maintainer",
+        "reviewed_at": "2026-12-01",
+        "reviewer_note": "maintainer, not legal counsel",
+    }
+    report = build_report(result, cfg, generated_at=WHEN, mappings=mappings)
+    markdown = render_markdown(report)
+    head = markdown.split("\n## ", 1)[0]  # the title block, before the first section
+    assert "Not legal advice" in head
+    assert "`pipa:unique-identifier`: maintainer, 2026-12-01: maintainer, not legal counsel" in head
+    assert "May also be relevant" in markdown
+    assert "(https://www.law.go.kr/법령/개인정보보호법/제34조)" in markdown
+
+
+def test_drafts_add_no_review_lines(vulnerable: tuple[RunResult, HaechiConfig]) -> None:
+    from haechi.mappings import report_mappings
+
+    result, cfg = vulnerable
+    report = build_report(result, cfg, generated_at=WHEN, mappings=report_mappings())
+    assert "Mapping reviews" not in render_markdown(report)
 
 
 # --- gate -------------------------------------------------------------------------------

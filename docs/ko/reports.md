@@ -33,6 +33,8 @@
 | `draft` | 매핑 항목이 있지만 아직 검토하지 않음 |
 | `unmapped` | 매핑 항목이 없음. 태그는 분류용 이름일 뿐이며, Haechi는 어떤 조항이 적용된다고 주장하지 않음 |
 
+항목과 검토 절차는 [규제 매핑](mappings.md)에 있습니다.
+
 ## JSON 스키마 (`schema_version: 1`)
 
 | 필드 | 형식 | 의미 |
@@ -51,7 +53,8 @@
 
 **그룹**에는 `key`, `attacks`, `attack_successes`, `attack_success_rate`, `utility`,
 `utility_passed`, `utility_rate`가 있습니다(해당 케이스가 없으면 비율은 `null`). 태그 그룹에는
-`mapping`(`status`, `source`, `title`)이 더 붙습니다.
+`mapping`(`status`, `source`, `title`, `references`, `also_relevant`, 검토 필드)이 더 붙습니다.
+[규제 매핑](mappings.md)을 보세요.
 
 **결과** 항목:
 

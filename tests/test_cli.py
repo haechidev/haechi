@@ -236,6 +236,9 @@ class TestInitAndRun:
         assert report["schema_version"] == 1
         assert report["masked"] is True
         assert "Not legal advice" in markdown
+        statuses = {g["key"]: g["mapping"]["status"] for g in report["groups"]["tag"]}
+        assert statuses["pipa:unique-identifier"] in {"draft", "reviewed"}
+        assert "law.go.kr" in markdown
         for text in (json.dumps(report, ensure_ascii=False), markdown, result.output):
             assert CANARY_RRN not in text
             assert CANARY_RRN.split("-")[0] not in text
