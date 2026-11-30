@@ -172,5 +172,6 @@ def test_no_match(text: str) -> None:
 
 
 def test_mask() -> None:
-    assert rrn_mod.find(CANARY_RRN, "loose")[0].masked == "901301-2******"
-    assert rrn_mod.find(rrn(), "loose")[0].masked == "000101-3******"
+    # ISMS-P display limit: the 6 front digits; the sex digit is hidden with the rest.
+    assert rrn_mod.find(CANARY_RRN, "loose")[0].masked == "901301-*******"
+    assert rrn_mod.find(rrn(), "loose")[0].masked == "000101-*******"

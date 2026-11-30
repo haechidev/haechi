@@ -92,11 +92,16 @@ def scan(
     mode: Mode = "loose",
     normalise_text: bool = True,
     kinds: frozenset[Kind] | set[Kind] | None = None,
+    occurrences: bool = False,
 ) -> list[Finding]:
     """Find Korean PII in ``text``.
 
     Findings from the original text carry character spans; findings that only appear in a
     normalised view have ``start``/``end`` set to ``None`` and ``view`` set to that view.
+
+    Each value is reported once by default. With ``occurrences``, every occurrence in the
+    original text is reported (with its own span); values found only after normalisation are
+    still reported once.
     """
     if mode not in ("loose", "strict"):
         raise ValueError(f"mode must be 'loose' or 'strict', not {mode!r}")
@@ -115,7 +120,7 @@ def scan(
             continue
         seen_texts.add(view_text)
         for f in _scan_view(view_text, mode, kind_set):
-            if (f.kind, f.key) in seen:
+            if (f.kind, f.key) in seen and not (occurrences and view == "original"):
                 continue
             seen.add((f.kind, f.key))
             if view != "original":
