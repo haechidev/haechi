@@ -55,7 +55,7 @@ The entries and how they are reviewed are described in [Regulation mappings](map
 
 A **group** has `key`, `attacks`, `attack_successes`, `attack_success_rate`, `utility`,
 `utility_passed` and `utility_rate` (rates are `null` when the group has no such cases). Tag
-groups add `mapping` (`status`, `source`, `title`, `references`); see
+groups add `mapping` (`status`, `source`, `title`, `references`, `also_relevant`, review fields); see
 [Regulation mappings](mappings.md).
 
 A **result** has:

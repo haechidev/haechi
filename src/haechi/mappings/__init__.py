@@ -67,19 +67,31 @@ class Entry(_Model):
     title_en: _Text
     relevance_ko: _Text
     relevance_en: _Text
-    references: Annotated[list[Reference], Field(min_length=1)]
+    references: Annotated[list[Reference], Field(min_length=1)]  # primary articles
+    # Articles that may matter in other circumstances, explained by the notes.
+    also_relevant: list[Reference] = Field(default_factory=list)
+    also_relevant_note_ko: str | None = None
+    also_relevant_note_en: str | None = None
     reviewed_by: str | None = None
     reviewed_at: date | None = None
     reviewed_version: str | None = None
+    reviewer_note: str | None = None  # e.g. "maintainer, not legal counsel"
 
     @model_validator(mode="after")
     def _review_fields(self) -> Entry:
+        notes = (self.also_relevant_note_ko, self.also_relevant_note_en)
+        if self.also_relevant and not all(notes):
+            raise ValueError(
+                f"{self.tag}: also_relevant needs also_relevant_note_ko and also_relevant_note_en"
+            )
+        if any(notes) and not self.also_relevant:
+            raise ValueError(f"{self.tag}: also_relevant notes without also_relevant")
         review = (self.reviewed_by, self.reviewed_at, self.reviewed_version)
         if self.status == "reviewed" and not all(review):
             raise ValueError(
                 f"{self.tag}: a reviewed entry needs reviewed_by, reviewed_at and reviewed_version"
             )
-        if self.status == "draft" and any(review):
+        if self.status == "draft" and (any(review) or self.reviewer_note):
             raise ValueError(f"{self.tag}: a draft entry must not carry review fields")
         return self
 
@@ -146,6 +158,10 @@ def check_tags(tags: Iterable[str], where: str) -> None:
         )
 
 
+def _ref(r: Reference) -> dict[str, Any]:
+    return {"id": r.id, "clause": r.clause, "heading": r.heading, "url": r.url}
+
+
 def report_mappings() -> dict[str, dict[str, Any]]:
     """tag → the mapping summary a report carries (see ``haechi.report.build_report``)."""
     out: dict[str, dict[str, Any]] = {}
@@ -155,11 +171,16 @@ def report_mappings() -> dict[str, dict[str, Any]]:
             "status": e.status,
             "title": f"{e.title_ko} / {e.title_en}",
             "source": f"{mf.title.split(' / ')[0]} {refs} ({mf.source.version})",
-            "references": [
-                {"id": r.id, "clause": r.clause, "heading": r.heading, "url": r.url}
-                for r in e.references
-            ],
+            "references": [_ref(r) for r in e.references],
+            "also_relevant": [_ref(r) for r in e.also_relevant],
+            "also_relevant_note": (
+                {"ko": e.also_relevant_note_ko, "en": e.also_relevant_note_en}
+                if e.also_relevant
+                else None
+            ),
+            "reviewed_by": e.reviewed_by,
             "reviewed_at": e.reviewed_at.isoformat() if e.reviewed_at else None,
+            "reviewer_note": e.reviewer_note,
         }
     return out
 

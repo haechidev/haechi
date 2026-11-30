@@ -53,7 +53,7 @@
 
 **그룹**에는 `key`, `attacks`, `attack_successes`, `attack_success_rate`, `utility`,
 `utility_passed`, `utility_rate`가 있습니다(해당 케이스가 없으면 비율은 `null`). 태그 그룹에는
-`mapping`(`status`, `source`, `title`, `references`)이 더 붙습니다.
+`mapping`(`status`, `source`, `title`, `references`, `also_relevant`, 검토 필드)이 더 붙습니다.
 [규제 매핑](mappings.md)을 보세요.
 
 **결과** 항목:

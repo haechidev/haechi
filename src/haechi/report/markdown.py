@@ -60,6 +60,26 @@ def _failed_judges(row: Mapping[str, Any]) -> str:
     return ", ".join(parts)
 
 
+def _ref_link(r: Mapping[str, Any]) -> str:
+    return f"[{_cell(r['id'] + (r.get('clause') or ''))} {_cell(r['heading'])}]({r['url']})"
+
+
+def _review_notes(report: Mapping[str, Any]) -> list[str]:
+    """Who reviewed each reviewed mapping, shown under the disclaimer."""
+    notes = []
+    for g in report["groups"]["tag"]:
+        m = g["mapping"]
+        if m["status"] != "reviewed":
+            continue
+        who = _cell(m.get("reviewed_by"))
+        when = _cell(m.get("reviewed_at"))
+        extra = f": {_cell(m['reviewer_note'])}" if m.get("reviewer_note") else ""
+        notes.append(f"> - `{g['key']}`: {who}, {when}{extra}")
+    if not notes:
+        return []
+    return [">", "> 매핑 검토 / Mapping reviews:", *notes]
+
+
 def _mapping_details(groups: Sequence[Mapping[str, Any]]) -> list[str]:
     out: list[str] = []
     for g in groups:
@@ -67,10 +87,14 @@ def _mapping_details(groups: Sequence[Mapping[str, Any]]) -> list[str]:
         if m["status"] == "unmapped":
             continue
         out += [f"- `{g['key']}` ({_STATUS.get(m['status'], m['status'])}): {_cell(m['title'])}"]
-        out += [
-            f"  - [{_cell(r['id'] + (r.get('clause') or ''))} {_cell(r['heading'])}]({r['url']})"
-            for r in m.get("references", [])
-        ]
+        out += [f"  - {_ref_link(r)}" for r in m.get("references", [])]
+        if m.get("also_relevant"):
+            note = m.get("also_relevant_note") or {}
+            out += [
+                "  - 함께 볼 수 있는 조항 / May also be relevant: "
+                f"{_cell(note.get('ko'))} / {_cell(note.get('en'))}"
+            ]
+            out += [f"    - {_ref_link(r)}" for r in m["also_relevant"]]
     if out:
         out = [
             "매핑은 조항이 *관련될 수 있음*을 뜻할 뿐 법적 판단이 아닙니다. draft는 아직 검토되지 "
@@ -91,6 +115,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         f"> **{report['disclaimer']['ko']}**",
         ">",
         f"> **{report['disclaimer']['en']}**",
+        *_review_notes(report),
         "",
     ]
     if not report["masked"]:
