@@ -10,7 +10,7 @@ from haechi.judges.kr_pii.fingerprint import ENV_KEY, LENGTH, Fingerprinter
 from haechi.judges.kr_pii.model import Kind, line_col
 from tests.fixtures.synthetic import CANARY_RRN, EMAIL, MOBILE, card, rrn
 
-RRN = rrn(serial="12345")  # checksum-valid, computed in code
+RRN = rrn()  # checksum-valid, computed in code: 2000-01-01, all-zero serial
 ACCOUNT_TEXT = "국민은행 계좌 000-00-1234-567"
 
 
