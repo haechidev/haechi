@@ -26,6 +26,6 @@ or break their rules. Use it responsibly.
 
 ## Not legal advice
 
-Regulation mappings (e.g. to 개인정보보호법) are provided to help orient findings. Each
+Regulation mappings (e.g. to 개인정보 보호법) are provided to help orient findings. Each
 mapping carries a review status (`draft` or `reviewed`) and a source. They are not legal
 advice; consult a qualified professional for compliance decisions.

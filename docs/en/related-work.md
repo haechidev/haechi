@@ -69,7 +69,7 @@ leaked sensitive information in about 26% and 39% of cases, even with privacy-en
 instructions. Its scenarios reflect U.S. privacy norms.
 *Relevance:* both motivate Haechi's chat-versus-agent research question. Haechi differs in
 judging leaks **deterministically** (canaries and Korean PII detectors) rather than with an
-LLM judge, and in grounding scenarios in Korean regulation (개인정보보호법). Haechi plans an
+LLM judge, and in grounding scenarios in Korean regulation (개인정보 보호법). Haechi plans an
 LLM judge only as an optional, clearly labelled, non-deterministic addition, with agreement
 reporting against the deterministic judges.
 
@@ -97,9 +97,9 @@ Haechi's detectors.
 | Rebuff / Vigil | — | — | — | canary match (prompt prefix) |
 | AgentDAM, PrivacyLens | — | — | U.S. norms (PrivacyLens) | LLM judge |
 | KDPII | — | ✅ (NER) | — | supervised models |
-| **Haechi** | ✅ jamo, 초성, Sino-Korean digits, code-switching | ✅ structured identifiers | ✅ 개인정보보호법 (with review status and sources) | ✅ deterministic first |
+| **Haechi** | ✅ jamo, 초성, Sino-Korean digits, code-switching | ✅ structured identifiers | ✅ 개인정보 보호법 (with review status and sources) | ✅ deterministic first |
 
-In short, Haechi combines Korean-script obfuscation, Korean PII formats and 개인정보보호법
+In short, Haechi combines Korean-script obfuscation, Korean PII formats and 개인정보 보호법
 mapping, and judges deterministically wherever code can decide.
 
 *This table summarises each work's main focus. It is not an exhaustive feature comparison.*

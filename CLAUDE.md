@@ -1,13 +1,13 @@
 # CLAUDE.md — conventions for working on Haechi
 
 Haechi (해치) is a Korean-first, offline-first, deterministic red-teaming tool for LLM apps,
-mapped to Korean regulation (개인정보보호법 first). Independent from Promptfoo: concepts only,
+mapped to Korean regulation (개인정보 보호법 first). Independent from Promptfoo: concepts only,
 never code.
 
 ## Fixed decisions (ask before changing any)
 - Package `haechi`, repo `github.com/haechidev/haechi`, site `haechi.dev`, licence Apache-2.0.
 - Python 3.11+, managed with `uv`; build backend hatchling; `src/` layout.
-- Regulation scope: 개인정보보호법 only (OWASP LLM Top 10 as secondary mapping).
+- Regulation scope: 개인정보 보호법 only (OWASP LLM Top 10 as secondary mapping).
 - No LLM-as-judge before v0.2; when added it must be optional and labelled non-deterministic.
 - README in English; detailed docs in Korean and English. **British English spelling**
   (normalise, behaviour, licence as a noun, colour).
