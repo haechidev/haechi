@@ -8,10 +8,17 @@ from typer.testing import CliRunner
 
 from haechi import __version__
 from haechi.cli import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, app
+from haechi.judges.kr_pii.fingerprint import LENGTH as FINGERPRINT_LENGTH
 from tests.fixtures.synthetic import CANARY_RRN, EMAIL, MOBILE, card, rrn
 
 RRN_VALID = rrn()  # checksum-valid, computed in code: 2000-01-01, all-zero serial
 CARD_VALID = card("400000123456789")
+
+
+def _without_fingerprints(output: str) -> str:
+    """Drop the fingerprint cells: they are random hex per run and can contain any digits."""
+    return re.sub(rf"\b[0-9a-f]{{{FINGERPRINT_LENGTH}}}\b", "", output)
+
 
 runner = CliRunner()
 
@@ -116,7 +123,7 @@ class TestScanText:
         assert result.exit_code == EXIT_FINDINGS
         front, back = RRN_VALID.split("-")
         assert f"{front}-*******" in result.output
-        assert back not in result.output
+        assert back not in _without_fingerprints(result.output)
         assert back[0] + "*" not in result.output  # the sex digit stays hidden
         assert "010-****-1234" in result.output
         assert CARD_VALID not in result.output
@@ -126,9 +133,10 @@ class TestScanText:
             app, ["scan-text", "--mask", "full", self.SAMPLE], env={"COLUMNS": "200"}
         )
         assert result.exit_code == EXIT_FINDINGS
+        shown = _without_fingerprints(result.output)
         for value in (MOBILE, RRN_VALID, CARD_VALID):
             for group in re.findall(r"\d{3,}", value):
-                assert group not in result.output, group
+                assert group not in shown, group
         assert "******-*******" in result.output
 
     def test_mask_full_json_has_no_value_digits(self) -> None:
