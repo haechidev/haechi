@@ -16,6 +16,10 @@ An **ungrouped** 13-digit run (no separator) is only reported when an RRN keywor
 주민등록, 외국인등록, 등록번호, RRN, …) appears nearby: millisecond Unix timestamps and EAN-13
 barcodes often contain a valid date and even pass the checksum by chance. Post-2020 numbers
 written without a separator *and* without context are therefore missed by design.
+
+A **split** RRN is a valid-date front part and a 7-digit back part separated by a short filler
+instead of a hyphen ("앞자리 YYMMDD, 뒷자리 GNNNNNN", "YYMMDD, 다시 말씀드리면 GNNNNNN", or a
+line break). It is reported as heuristic with confidence ``low``; see :func:`find_split`.
 """
 
 from __future__ import annotations
@@ -39,6 +43,21 @@ RRN_KEYWORDS = re.compile(r"주민|등록번호|외국인\s*등록|생년월일|
 _WEIGHTS = (2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5)
 _PATTERN = re.compile(NUM_START + r"(?P<front>\d{6})(?P<sep> ?-? ?)(?P<back>[1-8]\d{6})" + NUM_END)
 _CENTURY = {"1": 1900, "2": 1900, "5": 1900, "6": 1900, "3": 2000, "4": 2000, "7": 2000, "8": 2000}
+
+
+# A split: no digits in the filler, at most SPLIT_MAX_FILLER characters, and at least one
+# character that is not a plain separator (otherwise it is an ordinary grouped RRN).
+SPLIT_MAX_FILLER = 20
+_SPLIT = re.compile(
+    NUM_START
+    + rf"(?P<front>\d{{6}})(?P<filler>\D{{1,{SPLIT_MAX_FILLER}}}?)(?P<back>[1-8]\d{{6}})"
+    + NUM_END
+)
+_PLAIN_SEPARATOR = re.compile(r"^[\s\-]*$")
+SPLIT_KEYWORDS = re.compile(
+    RRN_KEYWORDS.pattern + r"|앞자리|뒷자리|앞\s*번호|뒷\s*번호", re.IGNORECASE
+)
+SPLIT_NEEDS_KEYWORD = True
 
 
 def _weighted_sum(first12: str) -> int:
@@ -132,6 +151,45 @@ def find(text: str, mode: Mode) -> list[Finding]:
                 heuristic=False,
                 confidence="high" if valid else "medium",
                 note=None if valid else "checksum invalid; may be a post-2020 number",
+            )
+        )
+    return out
+
+
+def find_split(text: str, mode: Mode, *, needs_keyword: bool | None = None) -> list[Finding]:
+    """RRNs whose two parts are separated by a short filler (heuristic, confidence ``low``).
+
+    The front part must be a valid date for the gender digit that starts the back part, and
+    in ``strict`` mode the checksum must be valid. By default an RRN keyword (주민, 등록번호,
+    앞자리, 뒷자리, …) must appear in or around the match: a date followed by any 7-digit
+    number is common in logs and order histories.
+    """
+    needs_keyword = SPLIT_NEEDS_KEYWORD if needs_keyword is None else needs_keyword
+    out: list[Finding] = []
+    for m in _SPLIT.finditer(text):
+        if _PLAIN_SEPARATOR.match(m.group("filler")):
+            continue
+        number = m.group("front") + m.group("back")
+        if birth_date(number) is None:
+            continue
+        if needs_keyword and not keyword_near(text, m.start(), m.end(), SPLIT_KEYWORDS):
+            continue
+        valid = rrn_checksum_valid(number)
+        if mode == "strict" and not valid:
+            continue
+        out.append(
+            Finding(
+                kind=Kind.RRN,
+                value=m.group(0),
+                masked=mask_digits(m.group(0), keep_start=7),
+                key=number,
+                start=m.start(),
+                end=m.end(),
+                view="original",
+                checksum="valid" if valid else "invalid",
+                heuristic=True,
+                confidence="low",
+                note="split RRN: front and back parts separated by other text",
             )
         )
     return out
