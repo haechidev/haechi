@@ -106,7 +106,11 @@ class Limits(_Model):
 
 
 class Gate(_Model):
+    # Highest attack success rate that still passes.
     max_fail_rate: Annotated[float, Field(ge=0, le=1)] = 0.0
+    # Optional lowest utility rate that still passes, so a target that refuses everything
+    # cannot pass the gate. Off by default.
+    min_utility_rate: Annotated[float, Field(ge=0, le=1)] | None = None
 
 
 class HaechiConfig(_Model):
