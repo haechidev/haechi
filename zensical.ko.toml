@@ -22,6 +22,7 @@ nav = [
     { "판정기" = "judges.md" },
     { "실행" = "runner.md" },
     { "리포트" = "reports.md" },
+    { "규제 매핑" = "mappings.md" },
   ] },
   { "배경" = [
     { "탐지기 평가" = "evaluation.md" },
