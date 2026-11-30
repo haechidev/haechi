@@ -14,6 +14,7 @@ site_dir = "site/ko/docs"
 nav = [
   { "시작하기" = "index.md" },
   { "가이드" = [
+    { "텍스트 검사" = "scan-text.md" },
     { "테스트 대상" = "targets.md" },
     { "플러그인과 팩" = "packs.md" },
     { "변형기" = "mutators.md" },

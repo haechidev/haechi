@@ -41,6 +41,9 @@ haechi scan-text --mode strict "..."         # 검증 숫자가 맞는 것만 �
 haechi scan-text --no-normalise "..."        # 정규화 없이 원문만 검사
 ```
 
+출력은 기본적으로 마스킹됩니다(`900101-*******`). 마스킹 수준, 위치, 지문은
+[텍스트 검사](scan-text.md)를 보세요.
+
 | 종료 코드 | 의미 |
 |---|---|
 | 0 | 탐지 없음 / 성공 |
@@ -48,11 +51,12 @@ haechi scan-text --no-normalise "..."        # 정규화 없이 원문만 검사
 | 2 | 사용법 또는 설정 오류 |
 | 3 | 이 버전에서 지원하지 않는 기능 |
 
-종료 코드 `1` 덕분에 `scan-text`를 CI 검사로 쓸 수 있습니다.
+종료 코드 `1` 덕분에 `scan-text`를 CI 검사로 쓸 수 있습니다. 공개 저장소의 CI 로그는 누구나
+볼 수 있으므로 `--mask full`을 쓰세요(v0.1부터).
 
 ```yaml
-- uses: astral-sh/setup-uv@v6
-- run: uvx haechi@0.0.1 scan-text -f transcripts/sample.txt
+- uses: astral-sh/setup-uv@v10.4.0
+- run: uvx --from 'haechi>=0.1' haechi scan-text --mask full -f transcripts/sample.txt
 ```
 
 ## 다음 단계

@@ -41,6 +41,9 @@ haechi scan-text --mode strict "..."         # require valid checksums
 haechi scan-text --no-normalise "..."        # scan the raw text only
 ```
 
+Output is masked by default (`900101-*******`); see [scanning text](scan-text.md) for the
+masking levels, locations and fingerprints.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | nothing found / success |
@@ -48,11 +51,12 @@ haechi scan-text --no-normalise "..."        # scan the raw text only
 | 2 | usage or configuration error |
 | 3 | feature not available in this version |
 
-Exit code `1` makes `scan-text` usable as a CI check:
+Exit code `1` makes `scan-text` usable as a CI check. CI logs of public repositories are
+public, so use `--mask full` there (from v0.1):
 
 ```yaml
-- uses: astral-sh/setup-uv@v6
-- run: uvx haechi@0.0.1 scan-text -f transcripts/sample.txt
+- uses: astral-sh/setup-uv@v10.4.0
+- run: uvx --from 'haechi>=0.1' haechi scan-text --mask full -f transcripts/sample.txt
 ```
 
 ## Where next

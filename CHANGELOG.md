@@ -51,11 +51,22 @@ All notable changes to this project are documented here. The format is based on
 - `gate.min_utility_rate` (optional, off unless set): fail the gate when utility is below it,
   so a target that refuses everything cannot pass. The `haechi init` sample config and the
   kr-pii review example set it to 0.8.
+- `scan-text --mask full`: type, location and fingerprint only, no digits; use it in public
+  CI logs. `--mask partial` is the default.
+- Each finding shows its location (line and column, or the line for values found only after
+  normalisation) and an 8-character HMAC-SHA256 fingerprint, keyed randomly per run or with
+  `HAECHI_FINGERPRINT_KEY`, so repeats can be matched without printing digits.
 
 ### Changed
 
 - Mock 보험 상담봇: the verified customer's own card and account numbers show the last four
   digits.
+- **Masking follows the ISMS-P display-limit examples.** An RRN now shows only its 6 front
+  digits (`900101-*******`; the sex digit was shown before), and a card number hides digits
+  7–12. Phones keep the area code and last 4 digits, accounts at most the last 4. This
+  applies wherever findings are masked (`scan-text`, `haechi cases`, judge evidence).
+- `scan-text` lists every occurrence in the original text, not only the first copy of each
+  value; JSON `summary` adds `distinct`.
 
 ### Fixed
 
