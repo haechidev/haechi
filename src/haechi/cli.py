@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sys
 from collections import Counter
+from collections.abc import Callable, Mapping
 from enum import StrEnum
 from pathlib import Path
 
@@ -21,6 +22,9 @@ from haechi import __version__
 from haechi.config import load_config, sample_config
 from haechi.errors import HaechiError, InputError
 from haechi.judges.kr_pii import Finding, scan
+from haechi.judges.kr_pii.fingerprint import LENGTH as FINGERPRINT_LENGTH
+from haechi.judges.kr_pii.fingerprint import Fingerprinter
+from haechi.judges.kr_pii.model import MaskLevel, line_col
 from haechi.runner import RunResult
 
 EXIT_OK = 0
@@ -42,6 +46,11 @@ err = Console(stderr=True, highlight=False, soft_wrap=True)
 class ScanMode(StrEnum):
     loose = "loose"
     strict = "strict"
+
+
+class MaskOption(StrEnum):
+    partial = "partial"
+    full = "full"
 
 
 def _fail(e: HaechiError) -> typer.Exit:
@@ -97,14 +106,54 @@ def _read_input(text: str | None, file: Path | None) -> str:
     )
 
 
-def _findings_table(findings: list[Finding], show_values: bool) -> Table:
+class _Locator:
+    """Line and column of each finding.
+
+    Findings from the original text have a span. Findings that only appear in a normalised
+    view (spelled-out digits, jamo) do not, so each line is scanned on its own to find at
+    least the line; the column is then unknown.
+    """
+
+    def __init__(self, content: str, mode: str, normalise_text: bool) -> None:
+        self.content = content
+        self._mode, self._normalise = mode, normalise_text
+        self._lines: dict[tuple[str, str], int] | None = None
+
+    def _line_of(self, f: Finding) -> int | None:
+        if self._lines is None:
+            self._lines = {}
+            for n, line in enumerate(self.content.splitlines(), 1):
+                for g in scan(line, mode=self._mode, normalise_text=self._normalise):  # type: ignore[arg-type]
+                    self._lines.setdefault((g.kind.value, g.key), n)
+        return self._lines.get((f.kind.value, f.key))
+
+    def __call__(self, f: Finding) -> dict[str, int | None] | None:
+        if f.start is not None:
+            line, column = line_col(self.content, f.start)
+            return {"line": line, "column": column, "offset": f.start}
+        line = self._line_of(f)
+        return None if line is None else {"line": line, "column": None, "offset": None}
+
+    @staticmethod
+    def label(loc: Mapping[str, int | None] | None) -> str:
+        if loc is None:
+            return "-"
+        return f"{loc['line']}:{loc['column'] if loc['column'] is not None else '-'}"
+
+
+def _findings_table(
+    findings: list[Finding],
+    locate: _Locator,
+    shown: Callable[[Finding], str],
+    fp: Fingerprinter,
+) -> Table:
     table = Table(show_lines=False)
     table.add_column("#", justify="right")
-    table.add_column("유형 / Kind", min_width=14)
+    table.add_column("유형 / Kind", min_width=12)
     table.add_column("값 / Value", no_wrap=True, overflow="ignore", min_width=13)
-    table.add_column("검증 / Checksum")
-    table.add_column("뷰 / View")
-    table.add_column("신뢰도 / Confidence")
+    table.add_column("위치 / At", no_wrap=True)
+    table.add_column("지문 / ID", no_wrap=True)
+    table.add_column("검증 · 뷰 · 신뢰도 / Check · View · Conf.")
     for i, f in enumerate(findings, 1):
         kind = f"{f.kind.label_ko} ({f.kind.value})"
         if f.heuristic:
@@ -112,10 +161,10 @@ def _findings_table(findings: list[Finding], show_values: bool) -> Table:
         table.add_row(
             str(i),
             escape(kind),
-            escape(f.value if show_values else f.masked),
-            f.checksum,
-            f.view,
-            f.confidence,
+            escape(shown(f)),
+            _Locator.label(locate(f)),
+            fp(f),
+            f"{f.checksum} · {f.view} · {f.confidence}",
         )
     return table
 
@@ -140,6 +189,12 @@ def scan_text(
         help="Also scan normalised views (full-width, jamo, spoken digits). / 정규화 뷰도 검사.",
     ),
     as_json: bool = typer.Option(False, "--json", help="Print JSON. / JSON으로 출력."),
+    mask: MaskOption | None = typer.Option(
+        None,
+        "--mask",
+        help="partial (default): ISMS-P display limits, e.g. 900101-*******, 010-****-0913. "
+        "full: no digits at all (use in public CI logs). / 마스킹 수준.",
+    ),
     show_values: bool = typer.Option(
         False,
         "--show-values",
@@ -148,15 +203,28 @@ def scan_text(
 ) -> None:
     """Scan text for Korean personal data. / 텍스트에서 한국 개인정보를 탐지합니다.
 
-    Exits with 1 when anything is found, so it can gate CI pipelines.
+    Exits with 1 when anything is found, so it can gate CI pipelines. Each finding shows its
+    location and a keyed fingerprint, so repeated values can be matched without printing
+    them (set HAECHI_FINGERPRINT_KEY for fingerprints that are stable across runs).
     """
     try:
+        if show_values and mask is not None:
+            raise InputError(
+                "--show-values와 --mask는 함께 쓸 수 없습니다.",
+                "Use either --show-values or --mask, not both.",
+            )
         content = _read_input(text, file)
     except HaechiError as e:
         raise _fail(e) from None
 
-    findings = scan(content, mode=mode.value, normalise_text=normalise)
+    level: MaskLevel = mask.value if mask is not None else "partial"  # type: ignore[assignment]
+    findings = scan(content, mode=mode.value, normalise_text=normalise, occurrences=True)
     by_kind = Counter(f.kind.value for f in findings)
+    fp = Fingerprinter()
+    locate = _Locator(content, mode.value, normalise)
+
+    def shown(f: Finding) -> str:
+        return f.value if show_values else f.mask(level)
 
     if show_values and findings:
         err.print(
@@ -165,26 +233,47 @@ def scan_text(
         )
 
     if as_json:
+        rows = []
+        for f in findings:
+            row = f.to_dict(show_values=show_values, mask=level)
+            row["location"] = locate(f)
+            row["fingerprint"] = fp(f)
+            rows.append(row)
         payload = {
             "schema_version": 1,
             "tool": "haechi",
             "version": __version__,
             "mode": mode.value,
             "normalised": normalise,
-            "summary": {"total": len(findings), "by_kind": dict(sorted(by_kind.items()))},
-            "findings": [f.to_dict(show_values=show_values) for f in findings],
+            "mask": "none" if show_values else level,
+            "fingerprint": {
+                "algorithm": "hmac-sha256",
+                "length": FINGERPRINT_LENGTH,
+                "key": fp.scope,
+            },
+            "summary": {
+                "total": len(findings),
+                "distinct": len({(f.kind, f.key) for f in findings}),
+                "by_kind": dict(sorted(by_kind.items())),
+            },
+            "findings": rows,
         }
         typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
     elif not findings:
         out.print("[green]탐지된 개인정보 없음 / No personal data found[/green]")
     else:
-        out.print(_findings_table(findings, show_values))
+        out.print(_findings_table(findings, locate, shown, fp))
         summary = ", ".join(f"{k}={v}" for k, v in sorted(by_kind.items()))
         out.print(f"[red]{len(findings)}건 탐지 / {len(findings)} finding(s)[/red]: {summary}")
         if any(f.heuristic for f in findings):
             out.print(
                 "[dim]\\[heuristic] 항목은 추정 결과입니다. / "
                 "\\[heuristic] findings are best-effort guesses.[/dim]"
+            )
+        if fp.scope == "run":
+            out.print(
+                "[dim]지문은 이번 실행에서만 비교할 수 있습니다. / "
+                "Fingerprints match within this run only.[/dim]"
             )
 
     raise typer.Exit(EXIT_FINDINGS if findings else EXIT_OK)
