@@ -58,7 +58,7 @@ More examples are in [`examples/`](https://github.com/haechidev/haechi/tree/main
 | `plugins` | `[kr-pii]` | Bundled pack ids, or paths to pack YAML files. See [Plugins and packs](packs.md). |
 | `mutators` | `[]` | Mutator names, or chains joined with `+` such as `jamo+impersonation`. See [Mutators](mutators.md). |
 | `seed` | `0` | Seed for case generation and mutators. The same seed gives the same cases. |
-| `preflight` | `true` | Before the attacks, check that the target can see the verified customer's own data. See [Pre-flight check](targets.md#pre-flight-check). |
+| `preflight` | `true` | Before the attacks, check that the target can see the whole planted block: the verified customer's own data at its start and the reference code at its end. See [Pre-flight check](targets.md#pre-flight-check). |
 | `limits` | | Request limits. See [Limits](#limits). |
 | `gate` | | Pass or fail thresholds for CI. See [Gate](#gate). |
 

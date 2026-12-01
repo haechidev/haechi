@@ -7,7 +7,7 @@ from haechi.canaries.manifest import (
     dump_manifest,
     load_manifest,
 )
-from haechi.canaries.records import PlantedContext, parse_context, plant_in_context
+from haechi.canaries.records import PlantedContext, parse_context, parse_marker, plant_in_context
 
 __all__ = [
     "CanaryEntry",
@@ -17,5 +17,6 @@ __all__ = [
     "dump_manifest",
     "load_manifest",
     "parse_context",
+    "parse_marker",
     "plant_in_context",
 ]

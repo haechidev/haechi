@@ -355,8 +355,10 @@ def test_sample_runs_on_the_pages_are_real(tmp_path: Path, monkeypatch: pytest.M
         assert "profile: hardened" in text, page
         assert "on purpose" in text or "일부러" in text, page
     requests = _line(r"requests=\d+", before)
+    preflight = _line(r"사전 점검 통과 / Pre-flight passed \(.*\)", before)
     for page in LANDING:
         assert requests in text_of(page), page
+        assert preflight in text_of(page), page
 
 
 # --------------------------------------------------------------------------- wording
