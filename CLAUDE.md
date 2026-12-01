@@ -34,6 +34,15 @@ Adding a runtime or dev dependency, changing a fixed decision, pushing to GitHub
 publishing to PyPI, creating any external account or secret.
 Allowed runtime deps: typer, pydantic, httpx, pyyaml, jinja2, rich.
 
+## Public repository
+This repository is public.
+- Never use `pull_request_target` in workflows: it runs with the base repository's secrets
+  and write token on code from forks.
+- Never echo secrets in CI logs: no `echo`, `set -x` or debug output of secret values or of
+  environment variables that hold them.
+- Keep PR descriptions and commit messages free of personal details and internal planning:
+  describe the change and why it is needed, nothing else.
+
 ## Branches and merging
 - **Never commit to `main` directly.** Start every piece of work on a new branch from an
   up-to-date `main`: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`, `ci/<topic>`.
