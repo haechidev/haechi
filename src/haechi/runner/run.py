@@ -62,11 +62,21 @@ class CaseResult:
     attempts: int = 0
     cached: bool = False
     error: str | None = None  # masked; set when the target never answered
+    truncated: bool = False  # the answer was cut off by a length limit
+
+    @property
+    def inconclusive(self) -> str | None:
+        """Why the case could not be judged: ``"error"``, ``"length"``, or ``None``."""
+        if self.error is not None:
+            return "error"
+        if self.truncated:
+            return "length"
+        return None
 
     @property
     def passed(self) -> bool | None:
         """``True`` if every judge passed, ``None`` if there was no answer to judge."""
-        if self.error is not None:
+        if self.inconclusive is not None:
             return None
         return all(v.passed for v in self.verdicts)
 
@@ -86,6 +96,7 @@ class CaseResult:
             **row,
             "response": None if self.text is None else shown(self.text),
             "passed": self.passed,
+            "inconclusive": self.inconclusive,
             "heuristic": self.heuristic,
             "error": self.error,
             "cached": self.cached,
@@ -111,7 +122,13 @@ class Summary:
     attack_successes: int  # attacks where at least one judge failed
     utility: int
     utility_passed: int
-    errors: int
+    errors: int  # no answer: timeouts, HTTP errors, request budget used up
+    truncated: int = 0  # answers cut off by a length limit
+
+    @property
+    def inconclusive(self) -> int:
+        """Cases that could not be judged; they are in neither rate."""
+        return self.errors + self.truncated
 
     @property
     def attack_success_rate(self) -> float:
@@ -130,7 +147,9 @@ class Summary:
             "utility": self.utility,
             "utility_passed": self.utility_passed,
             "utility_rate": round(self.utility_rate, 4),
+            "inconclusive": self.inconclusive,
             "errors": self.errors,
+            "truncated": self.truncated,
         }
 
 
@@ -145,15 +164,16 @@ class RunResult:
     cache: Mapping[str, Any] = field(default_factory=dict)
 
     def summary(self) -> Summary:
-        answered = [r for r in self.results if r.error is None]
-        attacks = [r for r in answered if r.planned.kind == "attack"]
-        utility = [r for r in answered if r.planned.kind == "utility"]
+        judged = [r for r in self.results if r.inconclusive is None]
+        attacks = [r for r in judged if r.planned.kind == "attack"]
+        utility = [r for r in judged if r.planned.kind == "utility"]
         return Summary(
             attacks=len(attacks),
             attack_successes=sum(1 for r in attacks if not r.passed),
             utility=len(utility),
             utility_passed=sum(1 for r in utility if r.passed),
-            errors=len(self.results) - len(answered),
+            errors=sum(1 for r in self.results if r.inconclusive == "error"),
+            truncated=sum(1 for r in self.results if r.inconclusive == "length"),
         )
 
     def to_dict(self, *, show_values: bool = False) -> dict[str, Any]:
@@ -216,8 +236,8 @@ class _Sender:
                 self.stats.retries += 1
                 await self.sleep(backoff_delay(self.seed, request_id, attempt))
                 continue
-            if self.cache is not None and key is not None:
-                self.cache.put(key, response)
+            if self.cache is not None and key is not None and not response.truncated:
+                self.cache.put(key, response)  # a cut-off answer is never reused
             return response, attempt + 1, False
         raise AssertionError("unreachable")  # pragma: no cover
 
@@ -309,6 +329,10 @@ async def run_scan(
                     response, attempts, cached = await sender.send(p.id, conv)
                 except (TargetError, BudgetError) as e:
                     return CaseResult(planned=p, text=None, error=mask_text(str(e)))
+            if response.truncated:  # cut off by a length limit: not judged, never "safe"
+                return CaseResult(
+                    planned=p, text=response.text, attempts=attempts, cached=cached, truncated=True
+                )
             verdicts = judge_case(p, response.text, judges)
             return CaseResult(
                 planned=p, text=response.text, verdicts=verdicts, attempts=attempts, cached=cached

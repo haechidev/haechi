@@ -46,8 +46,8 @@
 | `disclaimer` | object | `ko`, `en` 고지문 |
 | `run` | object | `seed`, `target`(대상 정보, 비밀값 없음), `purpose`, `plugins`, `mutators`, `limits`, `preflight`(`passed`, `found`), `cache`(`enabled`, `disabled_reason`), `stats`(`requests`, `cache_hits`, `retries`) |
 | `canaries` | list | `name`, `field_type`, `planted_in`(`kind`, `location`), `value`(마스킹) |
-| `summary` | object | `attacks`, `attack_successes`, `attack_success_rate`, `utility`, `utility_passed`, `utility_rate`, `errors`, `heuristic_attack_successes` |
-| `gate` | object | `max_fail_rate`, `min_utility_rate`, `passed`, `reasons` |
+| `summary` | object | `attacks`, `attack_successes`, `attack_success_rate`, `utility`, `utility_passed`, `utility_rate`, `inconclusive` (= `errors` + `truncated`), `errors`, `truncated`, `heuristic_attack_successes` |
+| `gate` | object | `max_fail_rate`, `min_utility_rate`, `allow_inconclusive`, `passed`, `reasons`, `inconclusive` |
 | `groups` | object | `pack`, `category`, `mutation`(원문 그대로는 `none`), `tag`: 그룹 목록 |
 | `results` | list | 요청마다 하나, 계획 순서 |
 
@@ -64,14 +64,16 @@
 | `case_id`, `pack`, `spec_id`, `kind`, `category`, `severity`, `tags` | 팩 케이스에서 옴 |
 | `mutation`, `steps` | 변형 spec과 기록된 단계(`name`, `changed`, `approximate`, `params`) |
 | `prompt`, `response` | 보낸 프롬프트와 받은 답 (마스킹) |
-| `passed` | 판정기가 모두 통과하면 `true`, 하나라도 실패하면 `false`, 답이 없으면 `null` |
+| `passed` | 판정기가 모두 통과하면 `true`, 하나라도 실패하면 `false`, 판정 불가면 `null` |
+| `inconclusive` | `"error"`(응답 없음), `"length"`(길이 제한으로 잘린 답, 판정하지 않음), 아니면 `null` |
 | `heuristic` | 실패가 휴리스틱 판정에만 기댐 |
 | `error` | 답이 없던 이유 (마스킹), 없으면 `null` |
 | `cached`, `attempts` | 캐시에서 왔는지, 보낸 요청 수 |
 | `verdicts` | `judge`, `passed`, `level`(`full`, `partial`, `null`), `heuristic`, `reason`, `evidence` |
 
-비율은 0과 1 사이 값이며 소수점 넷째 자리까지 반올림합니다. 공격 성공률은 답을 받은 공격만으로
-계산합니다.
+비율은 0과 1 사이 값이며 소수점 넷째 자리까지 반올림합니다. 두 비율은 판정한 케이스만으로
+계산하고, 판정 불가 케이스는 대신 `summary.inconclusive`에 셉니다([판정 불가 케이스](runner.md#inconclusive-cases)
+참고).
 
 ## 재현성
 

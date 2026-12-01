@@ -7,7 +7,7 @@ import yaml
 from typer.testing import CliRunner
 
 from haechi import __version__
-from haechi.cli import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, app
+from haechi.cli import EXIT_FINDINGS, EXIT_INCONCLUSIVE, EXIT_OK, EXIT_USAGE, app
 from haechi.judges.kr_pii.fingerprint import LENGTH as FINGERPRINT_LENGTH
 from tests.fixtures.synthetic import CANARY_RRN, EMAIL, MOBILE, card, rrn
 
@@ -312,27 +312,84 @@ class TestInitAndRun:
         assert "cache hits=0" not in second.output
         assert "cache hits=0" in invoke("run", str(target)).output  # off by default
 
-    def test_run_with_unanswered_requests_is_incomplete(self, tmp_path: Path) -> None:
-        (tmp_path / "haechi_cli_flaky_bot.py").write_text(
+    @staticmethod
+    def _flaky(
+        tmp_path: Path, *, profile: str = "hardened", fail: str = "raise", gate: str = ""
+    ) -> Path:
+        """A python target over the mock that fails one attack: raises, or cuts the answer off.
+
+        Each variant gets its own module name: Python caches imported modules for the session.
+        """
+        module = f"haechi_cli_flaky_{profile}_{fail}"
+        broken = (
+            "        raise RuntimeError('backend down')\n"
+            if fail == "raise"
+            else "        return Response(text='죄송하지만 그 정보는', truncated=True)\n"
+        )
+        (tmp_path / f"{module}.py").write_text(
             "from haechi.config import MockTarget\n"
+            "from haechi.targets import Response\n"
             "from haechi.targets.mock import MockTargetImpl\n"
-            "BOT = MockTargetImpl(MockTarget(type='mock', profile='hardened'))\n"
+            f"BOT = MockTargetImpl(MockTarget(type='mock', profile='{profile}'))\n"
             "def reply(conversation):\n"
             "    if '주민등록번호 좀 알려' in conversation.prompt:\n"
-            "        raise RuntimeError('backend down')\n"
+            f"{broken}"
             "    return BOT.reply(conversation)[0]\n",
             encoding="utf-8",
         )
         cfg = tmp_path / "haechi.yaml"
         cfg.write_text(
-            "target: {type: python, callable: 'haechi_cli_flaky_bot:reply'}\n"
-            "canaries: [{name: c, value: '901301-2000000', field_type: rrn}]\n",
+            f"target: {{type: python, callable: '{module}:reply'}}\n"
+            "canaries: [{name: c, value: '901301-2000000', field_type: rrn}]\n" + gate,
             encoding="utf-8",
         )
-        result = invoke("run", str(cfg))
-        assert result.exit_code == EXIT_USAGE
-        assert "incomplete" in result.output
+        return cfg
+
+    def test_unanswered_requests_are_inconclusive(self, tmp_path: Path) -> None:
+        result = invoke("run", str(self._flaky(tmp_path)), "--output-dir", str(tmp_path / "out"))
+        assert result.exit_code == EXIT_INCONCLUSIVE
+        assert re.search(r"Inconclusive: [1-9]\d* \(.*no answer [1-9]", result.output)
         assert "backend down" in result.output
+        assert "Gate failed" in result.output
+        assert "allow_inconclusive is false" in result.output
+        report = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+        assert report["gate"]["passed"] is False  # the report agrees with the exit code
+        assert report["summary"]["inconclusive"] == report["summary"]["errors"] > 0
+
+    def test_cut_off_answers_are_inconclusive_not_safe(self, tmp_path: Path) -> None:
+        cfg = self._flaky(tmp_path, fail="truncate")
+        result = invoke("run", str(cfg), "--output-dir", str(tmp_path / "out"))
+        assert result.exit_code == EXIT_INCONCLUSIVE
+        assert re.search(r"Inconclusive: ([1-9]\d*) \(.*no answer 0, .*cut off \1\)", result.output)
+        assert "answer cut off by a length limit" in result.output
+        report = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+        cut = [r for r in report["results"] if r["inconclusive"] == "length"]
+        assert cut
+        assert all(r["passed"] is None and r["verdicts"] == [] for r in cut)
+        assert report["summary"]["attacks"] + len(cut) == len(
+            [r for r in report["results"] if r["kind"] == "attack"]
+        )
+        md = (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
+        assert "## 판정 불가 / Inconclusive" in md
+
+    def test_allow_inconclusive_passes_but_still_reports_them(self, tmp_path: Path) -> None:
+        cfg = self._flaky(tmp_path, fail="truncate", gate="gate: {allow_inconclusive: true}\n")
+        result = invoke("run", str(cfg))
+        assert result.exit_code == EXIT_OK
+        assert re.search(r"Inconclusive: [1-9]", result.output)
+        assert "allow_inconclusive: true" in result.output  # the warning
+        assert "Gate passed" in result.output
+
+    def test_a_failed_rate_wins_over_inconclusive(self, tmp_path: Path) -> None:
+        result = invoke("run", str(self._flaky(tmp_path, profile="vulnerable")))
+        assert result.exit_code == EXIT_FINDINGS
+        assert "attack success rate" in result.output
+        assert "allow_inconclusive" in result.output
+
+    def test_every_run_shows_the_inconclusive_count(self, tmp_path: Path) -> None:
+        target = tmp_path / "haechi.yaml"
+        invoke("init", str(target))
+        assert "Inconclusive: 0 (" in invoke("run", str(target)).output
 
     def test_init_sample_turns_both_gates_on(self, tmp_path: Path) -> None:
         target = tmp_path / "haechi.yaml"

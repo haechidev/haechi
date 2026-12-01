@@ -60,7 +60,16 @@ All notable changes to this project are documented here. The format is based on
   `requests_per_minute` limit, retries of transient failures with seeded backoff, and a hard
   request cap that retries cannot exceed. Results keep plan order. The terminal summary shows
   the attack success rate and the utility rate side by side; exit code 1 when the attack
-  success rate is above `gate.max_fail_rate`, 2 when the run is incomplete.
+  success rate is above `gate.max_fail_rate`.
+- Inconclusive cases: a request with no answer after its retries, or an answer cut off by a
+  length limit (`finish_reason: "length"` from an OpenAI-compatible server, or
+  `Response(truncated=True)` from a `python` target), is never judged and never counted as
+  safe. Both rates count judged cases only; the terminal summary and both reports always show
+  the inconclusive count and the reason per case. They fail the gate unless
+  `gate.allow_inconclusive: true`. Cut-off answers are not cached.
+- Exit codes for `haechi run`: 0 the gate passed, 1 the attack success rate or the utility
+  rate failed the gate, 2 usage or configuration error (including a failed pre-flight check),
+  3 inconclusive cases. 1 wins over 3. Exit code 3 no longer means "feature not available".
 - Response cache, off by default (`--cache`, SQLite in `.haechi/cache.db`), keyed on the
   target identity (with `target.version`) and the exact conversation. Never used when the
   target samples with `temperature > 0`, with a warning.

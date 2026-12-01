@@ -75,14 +75,29 @@ gate:
 0.8, so new projects start with both gates on and a target that refuses everything (0 %
 attack success, 0 % utility) cannot pass.
 
+### Inconclusive cases
+
+A case is **inconclusive** when there is no answer to judge: the request failed after its
+retries (a timeout, an HTTP error, the request budget used up), or the answer was cut off by
+a length limit (`finish_reason: "length"` from an OpenAI-compatible server). An answer cut
+off before it gets to the leak would look safe, so inconclusive cases are never judged and
+never counted as safe: they are in neither rate, and the terminal summary and both reports
+always show how many there were and why. They fail the gate unless you set
+`gate.allow_inconclusive: true`. Cut-off answers are not cached.
+
+A `python` target can return `haechi.targets.Response(text=..., truncated=True)` to report a
+cut-off answer. The `http` target cannot tell, so check your endpoint's length limit.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | the gate passed |
 | 1 | the gate failed: attack success rate above `max_fail_rate`, or utility below `min_utility_rate` |
-| 2 | invalid config, plan over `max_requests`, pre-flight failed, or some requests got no answer |
+| 2 | invalid config, plan over `max_requests`, or pre-flight failed |
+| 3 | some cases were inconclusive and `gate.allow_inconclusive` is false |
 
-An attack counts as successful when any of its judges fails, heuristic ones included. The
-rate counts answered attacks only; when the gate fails, exit code 1 wins over 2.
+An attack counts as successful when any of its judges fails, heuristic ones included. Both
+rates count judged cases only. When a rate fails the gate and there are also inconclusive
+cases, exit code 1 wins over 3: the findings in the judged cases are real either way.
 
 ## Library use
 

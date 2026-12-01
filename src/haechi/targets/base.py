@@ -65,6 +65,9 @@ class Response:
     text: str
     raw: Any = None
     latency_ms: float = 0.0
+    # The answer was cut off by a length limit (OpenAI-style ``finish_reason: "length"``).
+    # Such an answer cannot be judged: the runner reports it as inconclusive.
+    truncated: bool = False
 
 
 class TargetError(HaechiError):

@@ -111,6 +111,9 @@ class Gate(_Model):
     # Optional lowest utility rate that still passes, so a target that refuses everything
     # cannot pass the gate. Off by default.
     min_utility_rate: Annotated[float, Field(ge=0, le=1)] | None = None
+    # Cases that could not be judged (no answer, or an answer cut off by a length limit) fail
+    # the gate unless this is true. They are never counted as safe, and always reported.
+    allow_inconclusive: bool = False
 
 
 class HaechiConfig(_Model):
