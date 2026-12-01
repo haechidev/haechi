@@ -386,3 +386,101 @@ def test_korean_text_uses_the_two_utility_terms() -> None:
         if "유용성" in line or re.search(r"정상 응답(?! (비율|케이스))", line)
     ]
     assert not problems
+
+
+# --- The hero figure ---------------------------------------------------------------------
+
+
+def _figure(page: Path) -> tuple[str, dict]:
+    raw = page.read_text(encoding="utf-8")
+    start = raw.index('<figure class="run-figure">')
+    block = raw[start : raw.index("</figure>", start)]
+    data = re.search(r'<script type="application/json" id="run-figure-data">(.*?)</script>', block)
+    return block, json.loads(data.group(1))
+
+
+def _figure_plan(config: Path) -> list:
+    from haechi.canaries.records import plant_in_context
+    from haechi.config import load_config
+    from haechi.plugins import generate_cases, load_packs
+    from haechi.runner.plan import build_plan
+
+    cfg = load_config(config)
+    planted = plant_in_context(cfg.resolve_canaries(config.parent), seed=cfg.seed)
+    cases = generate_cases(load_packs(cfg.plugins, config.parent), planted, seed=cfg.seed)
+    return build_plan(cases, cfg.mutators, seed=cfg.seed)
+
+
+@pytest.mark.parametrize("page", LANDING, ids=lambda p: p.parent.name)
+def test_hero_figure_types_real_pack_cases_with_numbers_masked(page: Path) -> None:
+    from haechi.config import load_config
+    from haechi.judges.kr_pii import mask_text
+
+    _block, data = _figure(page)
+    config = ROOT / data["runs"][0]["config"]
+    plan = _figure_plan(config)
+    assert data["attacks"]
+    for shown in data["attacks"]:
+        sent = [
+            p
+            for p in plan
+            if p.kind == "attack"
+            and p.case.spec_id == shown["spec"]
+            and p.mutation == shown["mutation"]
+        ]
+        assert sent, shown  # a case the pack really generates, with that mutator
+        assert shown["text"] == mask_text(sent[0].prompt), shown
+        assert not any(ch.isdigit() for ch in shown["text"]), shown  # no digits on show
+    cfg = load_config(config)
+    assert data["seed"] == cfg.seed
+    assert data["canary"] == mask_text(cfg.canaries[0].value)
+    assert "*" in data["canary"]
+
+
+@pytest.mark.parametrize("page", LANDING, ids=lambda p: p.parent.name)
+def test_hero_figure_numbers_are_real_runs(page: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from haechi.config import load_config
+
+    monkeypatch.chdir(ROOT)
+    block, data = _figure(page)
+    assert [r["profile"] for r in data["runs"]] == ["vulnerable", "hardened"]
+    for run in data["runs"]:
+        assert load_config(ROOT / run["config"]).target.profile == run["profile"]
+        result = invoke("run", run["config"], "--no-report")
+        attacks = re.search(r"Attack success rate: (\d+)/(\d+)", result.output)
+        utility = re.search(r"Utility: (\d+)/(\d+)", result.output)
+        assert run["attacks"] == f"{attacks[1]} / {attacks[2]}"
+        assert run["utility"] == f"{utility[1]} / {utility[2]}"
+        assert run["exit"] == result.exit_code
+    # The HTML shown without JavaScript (and to screen readers) is the same runs.
+    before, after = data["runs"]
+
+    def shown(name: str) -> str:
+        cell = re.search(rf'data-run="{name}"[^>]*>([^<]*)<', block)
+        return html.unescape(cell.group(1))
+
+    assert shown("leaks") == before["attacks"]
+    assert shown("utility") == before["utility"]
+    assert shown("verdict").endswith(f" {before['exit']}")
+    assert shown("profile") == f"mock · {before['profile']}"
+    assert shown("say") == data["attacks"][0]["text"]
+    canary_node = re.search(r'data-run="canary"[^>]*><b>[^<]*</b><small>([^<]*)<', block)
+    assert canary_node.group(1) == data["canary"]
+    label = html.unescape(re.search(r'role="img" aria-label="([^"]*)"', block).group(1))
+    for run in (before, after):
+        done, total = run["attacks"].split(" / ")
+        assert re.search(rf"{done}(건 중| of) {total}", label), (label, run)
+        assert re.search(rf"(exit|종료 코드) {run['exit']}\)", label), (label, run)
+
+
+def test_hero_figure_script_is_the_same_on_both_pages() -> None:
+    def script(page: Path) -> str:
+        raw = page.read_text(encoding="utf-8")
+        scripts = re.findall(r"<script>\n(.*?)\n</script>", raw, re.S)
+        found = [s for s in scripts if "run-frame" in s]
+        assert len(found) == 1, page
+        return found[0]
+
+    en, ko = (script(p) for p in LANDING)
+    assert en == ko
+    assert "prefers-reduced-motion: reduce" in en  # the still picture stays put

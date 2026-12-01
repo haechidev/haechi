@@ -195,6 +195,302 @@ kbd {
   mask-image: linear-gradient(100deg, transparent 35%, #000 85%);
 }
 
+/* ---------- Hero figure: one Haechi run, drawn as it happens ---------- */
+
+@media (min-width: 1000px) {
+  .hero-body.with-figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 56px;
+    align-items: center;
+  }
+
+  .hero-body.with-figure h1 {
+    font-size: clamp(2.1rem, 1.2rem + 2.2vw, 3.1rem);
+  }
+}
+
+.run-figure {
+  --run-paper: #0e1728;
+  --run-grid: rgba(180, 189, 203, 0.07);
+  --run-line: #4a5d7e;
+  --run-track: #2b3b57;
+  --run-pass: #6cc4b6;
+  margin: 40px 0 0;
+  width: 100%;
+  max-width: 540px;
+  justify-self: end;
+}
+
+@media (min-width: 1000px) {
+  .run-figure {
+    margin: 0;
+  }
+}
+
+/* 원고지: the squared manuscript paper Korean is written on. */
+.run-frame {
+  /* The run's own colour: vermilion for the vulnerable bot, 청록 for the hardened one. */
+  --run-accent: var(--accent-on-ink);
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  border: 1px solid var(--ink-700);
+  border-top: 0;
+  background:
+    linear-gradient(var(--run-grid) 1px, transparent 1px) 0 0 / 5cqi 5cqi,
+    linear-gradient(90deg, var(--run-grid) 1px, transparent 1px) 0 0 / 5cqi 5cqi,
+    var(--run-paper);
+}
+
+/* The same 단청 colours as the band under the hero, along the top edge. */
+.run-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1px auto;
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--vermilion) 0 40%,
+    var(--hwang) 40% 46%,
+    var(--cheongrok) 46% 80%,
+    var(--ink-700) 80% 100%
+  );
+}
+
+.run-frame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.run-frame path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.run-frame .track {
+  stroke: var(--run-track);
+  stroke-dasharray: 3 4;
+}
+
+.run-frame .line {
+  stroke: var(--run-line);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+
+.run-frame .pulse {
+  stroke: var(--run-accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 7 93;
+  opacity: 0;
+}
+
+.run-frame .on .line {
+  stroke-dashoffset: 0;
+}
+
+.run-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 1.6cqi 2.4cqi;
+  background: var(--ink-800);
+  border: 1px solid var(--ink-700);
+  color: var(--on-ink-muted);
+  font-size: max(10px, 2.5cqi);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.run-node b {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqi;
+  font-weight: 600;
+}
+
+.run-node b::before {
+  content: "";
+  width: 1.4cqi;
+  height: 1.4cqi;
+  min-width: 6px;
+  min-height: 6px;
+  background: var(--ink-700);
+}
+
+.run-node small {
+  display: block;
+  margin-top: 0.6cqi;
+  font-family: var(--mono);
+  font-size: max(9px, 2.1cqi);
+}
+
+.run-node.on {
+  color: var(--on-ink);
+  border-color: #3a4c6b;
+}
+
+.run-node.on b::before {
+  background: var(--run-accent);
+}
+
+.run-node.app {
+  width: 62cqi;
+  white-space: normal;
+}
+
+.run-node.app.on {
+  border-color: var(--run-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--run-accent) 14%, transparent);
+}
+
+.run-frame.hardened {
+  --run-accent: var(--run-pass);
+}
+
+.run-node .profile {
+  margin-left: auto;
+  padding: 0.2cqi 1.4cqi;
+  border: 1px solid var(--run-accent);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: max(9px, 2cqi);
+  color: var(--run-accent);
+}
+
+.run-node .say {
+  min-height: 2.6em;
+  margin-top: 1.2cqi;
+  padding-top: 1.2cqi;
+  border-top: 1px dashed var(--ink-700);
+  font-family: var(--mono);
+  font-size: max(9.5px, 2.25cqi);
+  color: var(--on-ink);
+}
+
+.run-figure .fail {
+  color: var(--accent-on-ink);
+}
+
+.run-figure .pass {
+  color: var(--run-pass);
+}
+
+.run-node.gate.on.fail {
+  border-color: var(--accent-on-ink);
+}
+
+.run-node.gate.on.pass {
+  border-color: var(--run-pass);
+}
+
+.run-node.gate.on.pass b::before {
+  background: var(--run-pass);
+}
+
+.run-figure figcaption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--on-ink-muted);
+}
+
+/* A 낙관 (seal) instead of a figure number. */
+.run-figure .seal {
+  flex: none;
+  padding: 2px 4px;
+  border: 1.5px solid var(--accent-on-ink);
+  border-radius: 3px;
+  color: var(--accent-on-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.1em;
+}
+
+@container (max-width: 440px) {
+  .run-node {
+    padding: 5px 7px;
+    font-size: 10px;
+  }
+
+  .run-node b {
+    gap: 5px;
+  }
+
+  .run-node small {
+    margin-top: 2px;
+    font-size: 9px;
+  }
+
+  .run-node .profile {
+    display: none;
+  }
+
+  .run-node.app {
+    width: 72cqi;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .run-frame .line {
+    transition: stroke-dashoffset 0.7s cubic-bezier(0.6, 0, 0.3, 1);
+  }
+
+  .run-frame.playing .on .pulse {
+    opacity: 1;
+    animation: run-pulse 2.4s linear infinite;
+  }
+
+  .run-frame.playing .say::after {
+    content: "";
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
+    background: var(--run-accent);
+    animation: run-caret 1s steps(1) infinite;
+  }
+
+  .run-node,
+  .run-node b::before,
+  .run-node .profile {
+    transition:
+      color 0.4s,
+      border-color 0.4s,
+      background-color 0.4s,
+      box-shadow 0.4s;
+  }
+
+  .run-frame .pulse {
+    transition: stroke 0.4s;
+  }
+}
+
+@keyframes run-pulse {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes run-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* 단청 colour band under the hero. */
 .dancheong {
   height: 6px;
