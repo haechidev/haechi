@@ -71,18 +71,21 @@ jobs:
     defaults:
       run:
         shell: bash  # bash -eo pipefail: any failing command fails the step
-        working-directory: ${{ runner.temp }}
     env:
       PYTHONUTF8: "1"
-      VENV: ${{ runner.temp }}/venv-${{ matrix.artefact }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
+      # The runner context is not available in job-level env or defaults, so the
+      # environment path is set from RUNNER_TEMP here and each later step runs there.
+      - name: Set paths
+        run: echo "VENV=$RUNNER_TEMP/venv-${{ matrix.artefact }}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v8
         with:
           name: dist
           path: ${{ runner.temp }}/dist
       - name: Install into a fresh environment
+        working-directory: ${{ runner.temp }}
         run: |
           case "${{ matrix.artefact }}" in
             wheel) file=$(ls dist/*.whl) ;;
@@ -93,6 +96,7 @@ jobs:
           uv pip install --python "$VENV" "$file"
           echo "$VENV/bin" >> "$GITHUB_PATH"
       - name: The installed package is used, not src/
+        working-directory: ${{ runner.temp }}
         run: |
           test -z "${PYTHONPATH:-}"
           test "$(command -v haechi)" = "$VENV/bin/haechi"
@@ -105,15 +109,18 @@ jobs:
           assert not any(real(p).startswith(src) for p in sys.path if p), sys.path
           EOF
       - name: Version matches the package
+        working-directory: ${{ runner.temp }}
         run: |
           expected=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$GITHUB_WORKSPACE/src/haechi/__init__.py")
           test -n "$expected"
           test "$(haechi --version)" = "haechi $expected"
       - name: scan-text exits 1 when it finds personal data
+        working-directory: ${{ runner.temp }}
         run: |
           rc=0; haechi scan-text "연락처 010-0000-1234" || rc=$?
           if [ "$rc" -ne 1 ]; then echo "::error::expected exit code 1, got $rc"; exit 1; fi
       - name: Vulnerable mock demo exits 1
+        working-directory: ${{ runner.temp }}
         run: |
           rc=0
           haechi run "$GITHUB_WORKSPACE/examples/mock-demo/haechi.yaml" --output-dir out-vulnerable || rc=$?
@@ -121,6 +128,7 @@ jobs:
           test -f out-vulnerable/report.json
           test -f out-vulnerable/report.md
       - name: Hardened mock demo exits 0
+        working-directory: ${{ runner.temp }}
         run: |
           rc=0
           haechi run "$GITHUB_WORKSPACE/examples/mock-demo/haechi.hardened.yaml" --output-dir out-hardened || rc=$?
