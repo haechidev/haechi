@@ -89,13 +89,15 @@ class OpenAICompatible:
         resp, latency = await request(self._client, "POST", "chat/completions", json=payload)
         data = json_body(resp)
         try:
-            text = data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as e:
             raise TargetError(
                 "응답에 choices[0].message.content가 없습니다",
                 "Response has no choices[0].message.content",
             ) from e
-        return Response(text=str(text), raw=data, latency_ms=latency)
+        truncated = choice.get("finish_reason") == "length"
+        return Response(text=str(text), raw=data, latency_ms=latency, truncated=truncated)
 
     def identity(self) -> Mapping[str, Any]:
         c = self.config

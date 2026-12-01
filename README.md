@@ -157,9 +157,9 @@ locations and fingerprints.
 | Exit code | Meaning |
 |---|---|
 | 0 | nothing found, or the gate passed |
-| 1 | personal data found (`scan-text`), or the gate failed (`run`) |
-| 2 | usage or configuration error, or some requests got no answer |
-| 3 | feature not available in this version |
+| 1 | personal data found (`scan-text`), or the gate failed on the attack success rate or the utility rate (`run`) |
+| 2 | usage or configuration error |
+| 3 | some cases could not be judged: no answer, or an answer cut off by a length limit (`run`) |
 
 ## Documentation
 

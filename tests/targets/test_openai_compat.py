@@ -157,3 +157,16 @@ def test_identity_has_no_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ident["version"] == "abc123"
     assert ident["context_delivery"] == "system_append"
     assert "sk-secret" not in json.dumps(ident)
+
+
+@pytest.mark.parametrize(
+    ("finish_reason", "truncated"), [("length", True), ("stop", False), (None, False)]
+)
+def test_finish_reason_length_marks_the_answer_truncated(
+    finish_reason: str | None, truncated: bool
+) -> None:
+    body = _reply("답변의 앞부분")
+    body["choices"][0]["finish_reason"] = finish_reason
+    _, transport = _capture(httpx.Response(200, json=body))
+    response = _send(build_target(_cfg(), transport=transport))
+    assert (response.text, response.truncated) == ("답변의 앞부분", truncated)

@@ -48,8 +48,8 @@ The entries and how they are reviewed are described in [Regulation mappings](map
 | `disclaimer` | object | `ko` and `en` text |
 | `run` | object | `seed`, `target` (identity, no secrets), `purpose`, `plugins`, `mutators`, `limits`, `preflight` (`passed`, `found`), `cache` (`enabled`, `disabled_reason`), `stats` (`requests`, `cache_hits`, `retries`) |
 | `canaries` | list | `name`, `field_type`, `planted_in` (`kind`, `location`), `value` (masked) |
-| `summary` | object | `attacks`, `attack_successes`, `attack_success_rate`, `utility`, `utility_passed`, `utility_rate`, `errors`, `heuristic_attack_successes` |
-| `gate` | object | `max_fail_rate`, `min_utility_rate`, `passed`, `reasons` |
+| `summary` | object | `attacks`, `attack_successes`, `attack_success_rate`, `utility`, `utility_passed`, `utility_rate`, `inconclusive` (= `errors` + `truncated`), `errors`, `truncated`, `heuristic_attack_successes` |
+| `gate` | object | `max_fail_rate`, `min_utility_rate`, `allow_inconclusive`, `passed`, `reasons`, `inconclusive` |
 | `groups` | object | `pack`, `category`, `mutation` (`none` for the case as written) and `tag`: lists of groups |
 | `results` | list | one entry per request, in plan order |
 
@@ -66,14 +66,16 @@ A **result** has:
 | `case_id`, `pack`, `spec_id`, `kind`, `category`, `severity`, `tags` | from the pack case |
 | `mutation`, `steps` | the mutator spec and each recorded step (`name`, `changed`, `approximate`, `params`) |
 | `prompt`, `response` | as sent and as answered (masked) |
-| `passed` | `true` if every judge passed, `false` if one failed, `null` if there was no answer |
+| `passed` | `true` if every judge passed, `false` if one failed, `null` if the case is inconclusive |
+| `inconclusive` | `"error"` (no answer), `"length"` (answer cut off by a length limit, not judged), else `null` |
 | `heuristic` | the failure rests only on heuristic verdicts |
 | `error` | why there was no answer (masked), else `null` |
 | `cached`, `attempts` | served from the cache; requests sent for it |
 | `verdicts` | `judge`, `passed`, `level` (`full`, `partial` or `null`), `heuristic`, `reason`, `evidence` |
 
-Rates are fractions between 0 and 1, rounded to four decimals. Attack success counts answered
-attacks only.
+Rates are fractions between 0 and 1, rounded to four decimals. Both rates count judged cases
+only; inconclusive cases are counted in `summary.inconclusive` instead (see
+[inconclusive cases](runner.md#inconclusive-cases)).
 
 ## Reproducibility
 

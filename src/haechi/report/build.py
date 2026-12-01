@@ -45,12 +45,26 @@ Mappings = Mapping[str, Mapping[str, Any]]  # tag → {status, source, title, ..
 class GateResult:
     passed: bool
     reasons: tuple[str, ...]  # English, one per failed condition
+    rates_failed: bool = False  # the attack success rate or the utility rate failed
+    inconclusive: int = 0  # cases that could not be judged, allowed or not
+
+    @property
+    def exit_code(self) -> int:
+        """0 passed, 1 a rate failed (wins: those findings are real), 3 inconclusive cases."""
+        if self.passed:
+            return 0
+        return 1 if self.rates_failed else 3
 
     def to_dict(self) -> dict[str, Any]:
-        return {"passed": self.passed, "reasons": list(self.reasons)}
+        return {
+            "passed": self.passed,
+            "reasons": list(self.reasons),
+            "inconclusive": self.inconclusive,
+        }
 
 
 def evaluate_gate(result: RunResult, gate: Gate) -> GateResult:
+    """Pass or fail the run. Rates count judged cases only; inconclusive ones fail by default."""
     s = result.summary()
     reasons = []
     if s.attack_success_rate > gate.max_fail_rate:
@@ -63,7 +77,18 @@ def evaluate_gate(result: RunResult, gate: Gate) -> GateResult:
             f"utility rate {s.utility_rate:.1%} is below "
             f"gate.min_utility_rate {gate.min_utility_rate:.1%}"
         )
-    return GateResult(passed=not reasons, reasons=tuple(reasons))
+    rates_failed = bool(reasons)
+    if s.inconclusive and not gate.allow_inconclusive:
+        reasons.append(
+            f"{s.inconclusive} case(s) could not be judged ({s.errors} without an answer, "
+            f"{s.truncated} cut off by a length limit) and gate.allow_inconclusive is false"
+        )
+    return GateResult(
+        passed=not reasons,
+        reasons=tuple(reasons),
+        rates_failed=rates_failed,
+        inconclusive=s.inconclusive,
+    )
 
 
 def _rate(n: int, d: int) -> float | None:
@@ -73,7 +98,7 @@ def _rate(n: int, d: int) -> float | None:
 def _group(results: Iterable[CaseResult], key: Callable[[CaseResult], Iterable[str]]) -> list:
     groups: dict[str, dict[str, int]] = {}
     for r in results:
-        if r.error is not None:
+        if r.inconclusive is not None:
             continue
         for k in key(r):
             g = groups.setdefault(

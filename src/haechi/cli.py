@@ -1,7 +1,7 @@
 """Command-line interface for Haechi.
 
 Exit codes: 0 success / nothing found · 1 findings or gate failure ·
-2 usage or configuration error · 3 feature not yet available.
+2 usage or configuration error · 3 inconclusive cases (``haechi run``).
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from haechi.runner import RunResult
 EXIT_OK = 0
 EXIT_FINDINGS = 1
 EXIT_USAGE = 2
-EXIT_NOT_IMPLEMENTED = 3
+EXIT_INCONCLUSIVE = 3  # some cases could not be judged
 
 app = typer.Typer(
     name="haechi",
@@ -368,8 +368,10 @@ def run(
     """Run a red-team scan from a config file. / 설정 파일로 모의 공격을 실행합니다.
 
     Writes report.json and report.md. Exits with 1 when the gate fails (attack success rate
-    above gate.max_fail_rate, or utility below gate.min_utility_rate), and with 2 when the
-    config is invalid, the pre-flight check fails or some requests got no answer.
+    above gate.max_fail_rate, or utility below gate.min_utility_rate), with 2 when the
+    config is invalid or the pre-flight check fails, and with 3 when some cases could not be
+    judged (no answer, or an answer cut off by a length limit) and gate.allow_inconclusive is
+    false. 1 wins over 3.
     """
     import asyncio
 
@@ -414,6 +416,17 @@ def run(
         f"({s.attack_success_rate:.1%})  ·  "
         f"정상 응답 비율 / Utility: {s.utility_passed}/{s.utility} ({s.utility_rate:.1%})"
     )
+    out.print(
+        f"판정 불가 / Inconclusive: {s.inconclusive} "
+        f"(응답 없음 / no answer {s.errors}, 길이 제한으로 잘림 / cut off {s.truncated})"
+    )
+    for r in result.results:
+        if r.inconclusive == "error":
+            out.print(f"  {r.planned.id}: {escape((r.error or '').splitlines()[-1])}")
+        elif r.inconclusive == "length":
+            out.print(
+                f"  {r.planned.id}: 응답이 길이 제한으로 잘림 / answer cut off by a length limit"
+            )
     if any(r.heuristic for r in result.results):
         out.print(
             "[dim]\\[heuristic] 판정은 추정 결과입니다. / "
@@ -434,16 +447,14 @@ def run(
     gate = evaluate_gate(result, cfg.gate)
     if not gate.passed:
         out.print(f"[red]게이트 실패 / Gate failed[/red]: {escape('; '.join(gate.reasons))}")
-        raise typer.Exit(EXIT_FINDINGS)
-    if s.errors:
-        err.print(
-            f"[red]응답을 받지 못한 요청 {s.errors}건: 결과가 불완전합니다. / "
-            f"{s.errors} request(s) got no answer; the run is incomplete.[/red]"
+        raise typer.Exit(gate.exit_code)
+    if s.inconclusive:  # allowed by gate.allow_inconclusive, but never silent
+        _warn(
+            f"판정하지 못한 케이스 {s.inconclusive}건은 비율에 들어가지 않았습니다 "
+            "(gate.allow_inconclusive: true).",
+            f"{s.inconclusive} case(s) could not be judged and are left out of both rates "
+            "(gate.allow_inconclusive: true).",
         )
-        for r in result.results:
-            if r.error:
-                err.print(f"  {r.planned.id}: {escape(r.error.splitlines()[-1])}")
-        raise typer.Exit(EXIT_USAGE)
     out.print("[green]게이트 통과 / Gate passed[/green]")
 
 

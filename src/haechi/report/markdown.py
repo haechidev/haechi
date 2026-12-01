@@ -18,6 +18,12 @@ def _cell(value: Any) -> str:
     return text.replace("<", "&lt;")  # target answers must not inject HTML
 
 
+def _inconclusive_reason(row: dict[str, Any]) -> str:
+    if row["inconclusive"] == "length":
+        return "응답이 길이 제한으로 잘림 / answer cut off by a length limit"
+    return "응답 없음 / no answer: " + _trunc(row["error"] or "", 200)
+
+
 def _trunc(value: str | None, limit: int) -> str | None:
     if value is not None and len(value) > limit:
         return value[: limit - 1] + "…"
@@ -151,7 +157,11 @@ def render_markdown(report: Mapping[str, Any]) -> str:
                     "휴리스틱 판정에 기댄 성공 / Heuristic-only successes",
                     s["heuristic_attack_successes"],
                 ],
-                ["응답 없음 / No answer", s["errors"]],
+                [
+                    "판정 불가 / Inconclusive",
+                    f"{s['inconclusive']} (응답 없음 / no answer {s['errors']}, "
+                    f"길이 제한으로 잘림 / cut off {s['truncated']})",
+                ],
                 ["게이트 / Gate", f"**{verdict}**"],
             ],
         ),
@@ -237,11 +247,18 @@ def render_markdown(report: Mapping[str, Any]) -> str:
             "",
         ]
 
-    errors = [r for r in report["results"] if r["error"]]
-    if errors:
-        lines += ["## 응답 없음 / No answer", ""]
+    inconclusive = [r for r in report["results"] if r["inconclusive"]]
+    if inconclusive:
+        lines += [
+            "## 판정 불가 / Inconclusive",
+            "",
+            "아래 케이스는 판정하지 않았고 두 비율 어디에도 들어가지 않습니다. / These cases were "
+            "not judged and are in neither rate.",
+            "",
+        ]
         lines += _table(
-            ["id", "error"], [[f"`{r['id']}`", _trunc(r["error"], 200)] for r in errors]
+            ["id", "이유 / Reason"],
+            [[f"`{r['id']}`", _inconclusive_reason(r)] for r in inconclusive],
         )
         lines.append("")
 

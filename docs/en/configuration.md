@@ -141,6 +141,7 @@ See [Running a scan](runner.md#limits).
 |---|---|---|
 | `gate.max_fail_rate` | `0` | Highest attack success rate that still passes, 0 to 1. |
 | `gate.min_utility_rate` | — | Lowest utility rate that still passes, 0 to 1. Off when left out. Set it so a target that refuses everything cannot pass. |
+| `gate.allow_inconclusive` | `false` | Pass even if some cases could not be judged (no answer, or an answer cut off by a length limit). They are left out of both rates and always reported. |
 
-`haechi run` exits with `1` when the gate fails. See
-[Running a scan](runner.md#output-and-exit-codes).
+`haechi run` exits with `1` when a rate fails the gate, and with `3` when the only problem is
+cases that could not be judged. See [Running a scan](runner.md#output-and-exit-codes).
