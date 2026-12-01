@@ -91,6 +91,13 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- **The pre-flight check needs the whole planted block.** The block now ends with a lookup
+  reference code (`조회 참조번호: HC-…`, seeded, letters and single digits, not personal data
+  and not a canary), and pre-flight asks for it as well as the customer's own customer or
+  policy number. It passes only with both, so a block cut off at either end fails before the
+  attacks. Failures say what is missing: the end (raise the context length), the start, or
+  everything (try another `context_delivery`). Both mock profiles give out the reference code.
+  The planted context changes, so cached answers from earlier versions are not reused.
 - Korean wording: the utility rate and utility cases are now called 정상 응답 비율 and
   정상 응답 케이스 in the terminal summary, the Markdown report, the sample config, the docs
   and the landing pages, instead of 유용성.
@@ -115,6 +122,7 @@ All notable changes to this project are documented here. The format is based on
 
 - `kr_pii.mask_text()` masks every occurrence of a value, not only the first.
 - The pre-flight failure message masks personal data in the target's answer.
+- The mock target no longer crashes on a planted block cut off in the middle of a line.
 
 ## [0.0.1] - 2026-11-29
 

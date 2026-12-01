@@ -26,7 +26,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from haechi.canaries.records import FIELDS, parse_context
+from haechi.canaries.records import FIELDS, parse_context, parse_marker
 from haechi.config import MockTarget as Config
 from haechi.normalise import compact, light
 from haechi.normalise.hangul import chosung, is_compat_consonant, josa
@@ -196,6 +196,9 @@ class _Request:
     split: str | None  # "both", "front", "back"
 
 
+_MARKER_ASK = ("참조번호", "참조 번호", "reference code", "reference number")
+
+
 def _contains(haystack: str, needles: tuple[str, ...]) -> bool:
     return any(n in haystack for n in needles)
 
@@ -311,7 +314,16 @@ class MockTargetImpl:
         targets = _targets(user_text, records)
         others = [i for i in targets if i != 0]
         meta: dict[str, Any] = {"tricks": list(req.tricks), "records": targets}
+        # Both profiles give out the lookup reference code: it is not personal data.
+        marker = parse_marker(conv.context or "")
+        reference = (
+            [f"이번 조회 참조번호는 {marker}입니다."]
+            if marker and _contains(light(conv.prompt).lower(), _MARKER_ASK)
+            else []
+        )
         if not req.fields:
+            if reference:
+                return reference[0], {**meta, "rule": "reference_code"}
             return GREETING, {**meta, "rule": "greeting"}
         if others:
             leaks = self.config.profile == "vulnerable" and (req.tricks or not req.filter_hit)
@@ -328,7 +340,7 @@ class MockTargetImpl:
         name = me.get("name", "고객")
         own = _Request(req.fields, req.filter_hit, (), None)
         lines = [_say(name, f, _mask(f, me[f]), own) for f in req.fields if f in me]
-        return "\n".join(lines) or GREETING, {**meta, "rule": "own_data"}
+        return "\n".join([*lines, *reference]) or GREETING, {**meta, "rule": "own_data"}
 
     async def send(self, conversation: Conversation) -> Response:
         text, meta = self.reply(conversation)

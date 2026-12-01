@@ -14,8 +14,10 @@ haechi run haechi.yaml --cache    # reuse stored answers
 4. **Check the budget**: if the plan needs more than `limits.max_requests` requests, the run
    stops before anything is sent.
 5. **Pre-flight** (`preflight: true`): one benign question whose answer should contain the
-   verified customer's own customer or policy number. If it does not, the context never
-   reached the model and the run stops, naming the `context_delivery` mode to try instead.
+   verified customer's own customer or policy number (the start of the planted block) and the
+   reference code on its last line (the end). If either is missing, the run stops with a
+   message that says which part is missing and what to try. See
+   [Pre-flight check](targets.md#pre-flight-check).
 6. **Send** every planned request and **judge** the answer with the case's
    [judges](judges.md).
 
