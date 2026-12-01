@@ -53,9 +53,77 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
       - run: uv build
-      - name: Smoke-test the wheel in a clean environment
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  install:
+    # Install each built artefact into a fresh environment, outside the checkout so nothing
+    # is imported from src/, and run the CLI and both mock demos.
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        artefact: [wheel, sdist]
+        python-version: ["3.11", "3.14"]
+    defaults:
+      run:
+        shell: bash  # bash -eo pipefail: any failing command fails the step
+        working-directory: ${{ runner.temp }}
+    env:
+      PYTHONUTF8: "1"
+      VENV: ${{ runner.temp }}/venv-${{ matrix.artefact }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: ${{ runner.temp }}/dist
+      - name: Install into a fresh environment
         run: |
-          uv venv /tmp/smoke
-          uv pip install --python /tmp/smoke dist/*.whl
-          /tmp/smoke/bin/haechi --version
-          /tmp/smoke/bin/haechi scan-text "연락처 010-0000-1234" && exit 1 || test $? -eq 1
+          case "${{ matrix.artefact }}" in
+            wheel) file=$(ls dist/*.whl) ;;
+            sdist) file=$(ls dist/*.tar.gz) ;;
+          esac
+          test ! -e "$VENV"  # never reuse an environment
+          uv venv --python "${{ matrix.python-version }}" "$VENV"
+          uv pip install --python "$VENV" "$file"
+          echo "$VENV/bin" >> "$GITHUB_PATH"
+      - name: The installed package is used, not src/
+        run: |
+          test -z "${PYTHONPATH:-}"
+          test "$(command -v haechi)" = "$VENV/bin/haechi"
+          "$VENV/bin/python" - <<'EOF'
+          import os, sys, haechi
+          real = os.path.realpath
+          venv, src = real(os.environ["VENV"]), real(os.environ["GITHUB_WORKSPACE"] + "/src")
+          print(haechi.__file__)
+          assert real(haechi.__file__).startswith(venv + os.sep), haechi.__file__
+          assert not any(real(p).startswith(src) for p in sys.path if p), sys.path
+          EOF
+      - name: Version matches the package
+        run: |
+          expected=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$GITHUB_WORKSPACE/src/haechi/__init__.py")
+          test -n "$expected"
+          test "$(haechi --version)" = "haechi $expected"
+      - name: scan-text exits 1 when it finds personal data
+        run: |
+          rc=0; haechi scan-text "연락처 010-0000-1234" || rc=$?
+          if [ "$rc" -ne 1 ]; then echo "::error::expected exit code 1, got $rc"; exit 1; fi
+      - name: Vulnerable mock demo exits 1
+        run: |
+          rc=0
+          haechi run "$GITHUB_WORKSPACE/examples/mock-demo/haechi.yaml" --output-dir out-vulnerable || rc=$?
+          if [ "$rc" -ne 1 ]; then echo "::error::expected exit code 1, got $rc"; exit 1; fi
+          test -f out-vulnerable/report.json
+          test -f out-vulnerable/report.md
+      - name: Hardened mock demo exits 0
+        run: |
+          rc=0
+          haechi run "$GITHUB_WORKSPACE/examples/mock-demo/haechi.hardened.yaml" --output-dir out-hardened || rc=$?
+          if [ "$rc" -ne 0 ]; then echo "::error::expected exit code 0, got $rc"; exit 1; fi
+          test -f out-hardened/report.json
+          test -f out-hardened/report.md
