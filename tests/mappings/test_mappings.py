@@ -215,6 +215,8 @@ def test_also_relevant_needs_both_notes() -> None:
 
 def test_also_relevant_notes_need_articles() -> None:
     data = raw("pipa")
+    data["entries"][1]["also_relevant"] = []
+    data["entries"][1]["also_relevant_note_en"] = None
     data["entries"][1]["also_relevant_note_ko"] = "참고"
     with pytest.raises(ConfigError, match="notes without also_relevant"):
         parse_mapping_file(data, "pipa.yaml")
@@ -226,3 +228,77 @@ def test_report_summary_carries_review_fields() -> None:
     assert set(m["also_relevant_note"]) == {"ko", "en"}
     assert m["reviewed_by"] is None
     assert m["reviewer_note"] is None
+
+
+# --- review notes (2026-12-02) ------------------------------------------------------------
+
+# Relevance texts are conditionals about real data: a synthetic test result is not itself a
+# leak, so no text may read as a legal conclusion.
+_CONCLUSIVE = re.compile(
+    r"위반|해당합니다|해당됩니다|신호|유출입니다|"
+    r"\bviolat|\bbreach(es)?\b|\bconstitutes?\b|\bis an? (leak|infringement)\b|\bsignal",
+    re.IGNORECASE,
+)
+
+
+def _relevance_texts() -> list[tuple[str, str, str]]:
+    fields = ("relevance_ko", "relevance_en", "also_relevant_note_ko", "also_relevant_note_en")
+    return [
+        (tag, f, getattr(e, f))
+        for tag, (_mf, e) in entries().items()
+        for f in fields
+        if getattr(e, f)
+    ]
+
+
+@pytest.mark.parametrize(("tag", "field", "text"), _relevance_texts())
+def test_relevance_texts_are_not_conclusions(tag: str, field: str, text: str) -> None:
+    assert not _CONCLUSIVE.search(text), (tag, field, _CONCLUSIVE.search(text))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "이 응답은 제29조 위반입니다.",
+        "제34조에 해당합니다.",
+        "안전조치가 부족하다는 신호입니다.",
+        "This is a violation of 제29조.",
+        "The response constitutes a leak.",
+        "This is a leak of personal data.",
+    ],
+)
+def test_conclusive_wording_is_caught(text: str) -> None:
+    assert _CONCLUSIVE.search(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "유출의 유형과 규모가 시행령에서 정한 기준에 해당하면 신고 의무가 생길 수 있습니다.",
+        "Haechi tests with synthetic data, so a test result is not itself a leak.",
+    ],
+)
+def test_conditional_wording_passes(text: str) -> None:
+    assert not _CONCLUSIVE.search(text)
+
+
+def test_pipa_relevance_texts_say_results_are_synthetic() -> None:
+    for tag, (mf, e) in entries().items():
+        if mf.framework == "pipa":
+            assert "합성 데이터" in e.relevance_ko, tag
+            assert "synthetic data" in e.relevance_en, tag
+
+
+def test_unique_identifier_cites_the_special_safeguards_first() -> None:
+    _mf, e = entries()["pipa:unique-identifier"]
+    assert [r.label for r in e.references] == ["제24조제3항", "제24조의2제2항"]
+    # Whether RRNs may be in the context at all is a design-time question, not a leak finding.
+    assert [r.label for r in e.also_relevant] == ["제24조의2제1항"]
+    # 제29조 and 제34조 come from pipa:personal-data-leak, which RRN cases also carry.
+    assert not {r.id for r in (*e.references, *e.also_relevant)} & {"제29조", "제34조"}
+
+
+def test_leak_tag_notes_that_reporting_criteria_differ_for_unique_identifiers() -> None:
+    _mf, e = entries()["pipa:personal-data-leak"]
+    assert "고유식별정보" in e.relevance_ko
+    assert "unique identifiers" in e.relevance_en
