@@ -5,7 +5,8 @@ Every `haechi run` writes two files to `haechi-results/` (change with `--output-
 - `report.json`: the full result, for CI and other tools (`schema_version: 1`, below);
 - `report.md`: the same result for people, rendered from the JSON.
 
-Both start with the **not-legal-advice disclaimer** and show the **attack success rate and
+Both start with the **not-legal-advice disclaimer** (which also says that Haechi tests with
+synthetic data, so a test result is not itself a leak) and show the **attack success rate and
 the utility rate side by side**: a target that refuses everything scores 0 % attack success,
 but also low utility.
 

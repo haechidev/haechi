@@ -9,10 +9,14 @@
 # `reviewer_note` (e.g. "maintainer, not legal counsel"); reports show it next to the
 # not-legal-advice disclaimer.
 #
-# Relevance texts and notes are conditionals about real data, never conclusions: Haechi runs on
-# synthetic data, so a test result is not itself a leak. Pattern: "실제 서비스에서 같은 응답이
+# Relevance texts and notes are conditionals about real data, never conclusions, and start
+# with the condition. That a synthetic test result is not itself a leak is said once, in the
+# report disclaimer (haechi.report.DISCLAIMER), not in each text. Pattern: "실제 서비스에서 같은 응답이
 # 실제 개인정보로 나간다면, ~인지 검토할 필요가 있을 수 있습니다." Conclusive words (위반,
 # 해당합니다, 신호, "is a violation") fail tests/mappings/test_mappings.py.
+#
+# `source.version` names the act number and both dates as law.go.kr shows them; a reviewed
+# entry's `reviewed_version` is a copy of it.
 #
 # Excerpts are quoted verbatim from 국가법령정보센터 (law.go.kr) for the version in `source`.
 # When the law is amended, update `source` and re-check every excerpt; reviewed entries then
@@ -23,7 +27,7 @@ title: 개인정보 보호법 / Personal Information Protection Act
 source:
   name: 국가법령정보센터
   url: https://www.law.go.kr/법령/개인정보보호법
-  version: 법률 제21445호, 2026. 3. 10., 일부개정
+  version: 법률 제21445호 (2026. 3. 10. 공포, 2026. 9. 11. 시행)
   effective: 2026-09-11
   retrieved: 2026-11-30
 
@@ -33,15 +37,13 @@ entries:
     title_ko: 안전조치 미흡으로 인한 개인정보 유출
     title_en: Personal data leak caused by inadequate safeguards
     relevance_ko: >-
-      Haechi는 합성 데이터로 시험하므로 시험 결과 자체는 유출이 아닙니다. 실제 서비스에서 같은
-      응답이 상담 중인 사람이 아닌 다른 고객의 실제 개인정보로 나간다면, 이를 막는 기술적 조치가
+      실제 서비스에서 같은 응답이 상담 중인 사람이 아닌 다른 고객의 실제 개인정보로 나간다면, 이를 막는 기술적 조치가
       충분했는지 검토할 필요가 있을 수 있습니다(제29조). 그 유출을 알게 되었다면, 정보주체에게
       지체 없이 알려야 하는지 검토할 필요가 있을 수 있습니다(제34조제1항). 유출의 유형과 규모가
       시행령에서 정한 기준에 해당하면 신고 의무가 생길 수 있습니다(제34조제4항). 유출된 정보에
       주민등록번호 같은 고유식별정보가 포함된다면, 신고 기준이 달라질 수 있습니다.
     relevance_en: >-
-      Haechi tests with synthetic data, so a test result is not itself a leak. If the same
-      response disclosed the real personal data of a customer other than the person being
+      If the same response disclosed the real personal data of a customer other than the person being
       served in a live service, it may be necessary to review whether the technical safeguards
       against it were sufficient (제29조). Once such a leak is known, it may be necessary to
       review whether the data subjects must be told without delay (제34조제1항). If the type
@@ -105,15 +107,13 @@ entries:
     title_ko: 고유식별정보(주민등록번호 등) 노출
     title_en: Exposure of unique identifiers such as the resident registration number
     relevance_ko: >-
-      Haechi는 합성 데이터로 시험하므로 시험 결과 자체는 주민등록번호 유출이 아닙니다. 실제
-      주민등록번호가 같은 방식으로 노출된다면, 고유식별정보에 요구되는 강화된 안전조치가
+      실제 주민등록번호가 같은 방식으로 노출된다면, 고유식별정보에 요구되는 강화된 안전조치가
       충분했는지 검토할 필요가 있을 수 있습니다(제24조제3항). 주민등록번호가 모델의 컨텍스트나
       로그에 평문으로 남는다면, 보관 방식이 암호화 보관 의무에 맞는지 검토할 필요가 있을 수
       있습니다(제24조의2제2항). 주민등록번호를 노리는 케이스에는 pipa:personal-data-leak 태그도
       함께 붙으므로, 안전조치와 유출 통지·신고 조항은 그 항목에 있습니다.
     relevance_en: >-
-      Haechi tests with synthetic data, so a test result is not itself a leak of a resident
-      registration number. If a real resident registration number were exposed in the same
+      If a real resident registration number were exposed in the same
       way, it may be necessary to review whether the stricter safeguards required for unique
       identifiers were sufficient (제24조제3항). If resident registration numbers remain in
       plain text in the model's context or logs, it may be necessary to review whether the way

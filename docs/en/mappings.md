@@ -2,13 +2,15 @@
 
 Cases carry tags such as `pipa:unique-identifier`. A **mapping** says which articles a tag
 *may be relevant to*, quotes them, and records whether a person has reviewed the mapping. It
-is a way to orient findings, **not a legal conclusion and not legal advice**.
+is a way to orient findings, **not a legal conclusion and not legal advice**. Haechi tests with
+synthetic data, so a test result is not itself a leak; the reports say so next to the
+not-legal-advice disclaimer.
 
 The mappings ship with Haechi in `src/haechi/mappings/`:
 
 | File | Framework | Source |
 |---|---|---|
-| `pipa.yaml` | 개인정보 보호법 (primary scope) | [국가법령정보센터](https://www.law.go.kr/법령/개인정보보호법), 법률 제21445호 (in force 2026-09-11) |
+| `pipa.yaml` | 개인정보 보호법 (primary scope) | [국가법령정보센터](https://www.law.go.kr/법령/개인정보보호법), 법률 제21445호 (2026. 3. 10. 공포, 2026. 9. 11. 시행) |
 | `owasp-llm.yaml` | OWASP Top 10 for LLM Applications (secondary) | [OWASP Gen AI Security Project](https://genai.owasp.org/top-10-for-llm-applications-2026/), 2026 edition |
 
 ## Current entries
@@ -37,10 +39,10 @@ chatbot's context is a design-time question for the operator, not something a le
 shows. Attack cases that target resident registration numbers carry both PIPA tags, so
 제29조 and 제34조 are not repeated in this entry.
 
-Haechi tests with synthetic data, so a test result is not itself a leak. Every relevance text
-is a conditional about real data ("if the same response disclosed real personal data in a
-live service, it may be necessary to review whether …"), never a conclusion; a test fails on
-conclusive wording such as 위반, 해당합니다 or "is a violation".
+Every relevance text starts directly with its condition about real data ("if the same
+response disclosed real personal data in a live service, it may be necessary to review
+whether …") and is never a conclusion; a test fails on conclusive wording such as 위반,
+해당합니다 or "is a violation".
 
 ## An entry
 
