@@ -31,6 +31,8 @@ env:
 
 jobs:
   build:
+    # Named so its check is distinct from the CI workflow's build job in required checks.
+    name: site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
