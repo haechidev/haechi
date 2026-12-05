@@ -17,6 +17,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15  # not run yet; the same tests and build as CI, about 1-2 min there
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
@@ -35,6 +36,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    # Counts from the job's start, after any environment approval; an upload takes about a minute.
+    timeout-minutes: 15
     environment:
       name: pypi
       url: https://pypi.org/project/haechi/
