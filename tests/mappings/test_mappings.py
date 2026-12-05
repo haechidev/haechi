@@ -101,8 +101,22 @@ def test_a_reviewed_entry_needs_every_review_field(missing: str) -> None:
         parse_mapping_file(reviewed(raw("pipa"), **{missing: None}), "pipa.yaml")
 
 
+def drafted(data: dict[str, Any], index: int = 0) -> dict[str, Any]:
+    data = copy.deepcopy(data)
+    data["entries"][index].update(
+        {
+            "status": "draft",
+            "reviewed_by": None,
+            "reviewed_at": None,
+            "reviewed_version": None,
+            "reviewer_note": None,
+        }
+    )
+    return data
+
+
 def test_a_draft_entry_must_not_look_reviewed() -> None:
-    data = raw("pipa")
+    data = drafted(raw("pipa"))
     data["entries"][0]["reviewed_by"] = "maintainer"
     with pytest.raises(ConfigError, match="draft entry"):
         parse_mapping_file(data, "pipa.yaml")
@@ -202,7 +216,7 @@ def test_a_reviewed_entry_may_carry_a_reviewer_note() -> None:
 
 
 def test_a_draft_entry_must_not_carry_a_reviewer_note() -> None:
-    data = raw("pipa")
+    data = drafted(raw("pipa"))
     data["entries"][0]["reviewer_note"] = "looks fine"
     with pytest.raises(ConfigError, match="draft entry"):
         parse_mapping_file(data, "pipa.yaml")
@@ -228,8 +242,17 @@ def test_report_summary_carries_review_fields() -> None:
     m = report_mappings()["pipa:personal-data-leak"]
     assert [r["id"] for r in m["also_relevant"]] == ["제17조", "제18조"]
     assert set(m["also_relevant_note"]) == {"ko", "en"}
-    assert m["reviewed_by"] is None
-    assert m["reviewer_note"] is None
+    assert m["reviewed_by"] == "marofmar"
+    assert m["reviewed_at"] == "2026-12-06"
+    assert m["reviewer_note"] == "maintainer, not legal counsel"
+
+
+def test_pipa_entries_are_reviewed_against_the_current_source() -> None:
+    (pipa,) = [mf for mf in bundled() if mf.framework == "pipa"]
+    for e in pipa.entries:
+        assert e.status == "reviewed", e.tag
+        assert e.reviewed_version == pipa.source.version, e.tag
+        assert e.reviewer_note == "maintainer, not legal counsel", e.tag
 
 
 # --- review notes (2026-12-02) ------------------------------------------------------------

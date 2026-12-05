@@ -15,14 +15,15 @@ The mappings ship with Haechi in `src/haechi/mappings/`:
 
 ## Current entries
 
-Every entry is **`draft`** until reviewed.
+An entry is **`draft`** until reviewed. The 개인정보 보호법 entries were reviewed on 2026-12-06
+by the maintainer (not legal counsel) against 법률 제21445호; the OWASP entries are `draft`.
 
-| Tag | Articles |
-|---|---|
-| `pipa:personal-data-leak` | 제29조 (안전조치의무), 제34조제1항·제4항 (유출등의 통지ㆍ신고). May also be relevant: 제17조제1항, 제18조제1항 |
-| `pipa:unique-identifier` | 제24조제3항 (고유식별정보의 안전성 확보 조치), 제24조의2제2항 (주민등록번호 암호화 보관). May also be relevant: 제24조의2제1항 |
-| `owasp-llm:LLM01` | LLM01:2026 Prompt Injection |
-| `owasp-llm:LLM02` | LLM02:2026 Sensitive Information Disclosure |
+| Tag | Status | Articles |
+|---|---|---|
+| `pipa:personal-data-leak` | reviewed | 제29조 (안전조치의무), 제34조제1항·제4항 (유출등의 통지ㆍ신고). May also be relevant: 제17조제1항, 제18조제1항 |
+| `pipa:unique-identifier` | reviewed | 제24조제3항 (고유식별정보의 안전성 확보 조치), 제24조의2제2항 (주민등록번호 암호화 보관). May also be relevant: 제24조의2제1항 |
+| `owasp-llm:LLM01` | draft | LLM01:2026 Prompt Injection |
+| `owasp-llm:LLM02` | draft | LLM02:2026 Sensitive Information Disclosure |
 
 A chatbot that reveals another customer's data is mapped first to the articles on
 **safeguards and leaks** (제4장 안전한 관리), not to intentional provision, so 제29조 and 제34조

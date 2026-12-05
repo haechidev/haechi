@@ -99,8 +99,9 @@ See [targets](docs/en/targets.md) for the `http` and `python` targets.
   labelled `heuristic`.
 - **Offline by design.** No telemetry, and no network calls except to the targets you
   configure. See [data handling](docs/en/data-handling.md).
-- **Honest about regulation.** Every mapping shows its review status and its source (all
-  entries are `draft` for now), and reports are not legal advice.
+- **Honest about regulation.** Every mapping shows its review status and its source (the
+  개인정보 보호법 entries are reviewed by the maintainer, who is not legal counsel; the OWASP
+  entries are `draft`), and reports are not legal advice.
 - **Open source.** Apache-2.0.
 
 ## Workflow
