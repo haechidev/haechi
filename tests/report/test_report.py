@@ -184,7 +184,7 @@ def test_bundled_mappings_in_the_report(vulnerable: tuple[RunResult, HaechiConfi
     result, cfg = vulnerable
     report = build_report(result, cfg, generated_at=WHEN, mappings=report_mappings())
     tags = {g["key"]: g["mapping"] for g in report["groups"]["tag"]}
-    assert tags["pipa:unique-identifier"]["status"] == "draft"
+    assert tags["pipa:unique-identifier"]["status"] == "reviewed"
     assert tags["pipa:unique-identifier"]["references"]
     markdown = render_markdown(report)
     assert "(https://www.law.go.kr/법령/개인정보보호법/제24조의2)" in markdown
@@ -218,8 +218,29 @@ def test_drafts_add_no_review_lines(vulnerable: tuple[RunResult, HaechiConfig]) 
     from haechi.mappings import report_mappings
 
     result, cfg = vulnerable
-    report = build_report(result, cfg, generated_at=WHEN, mappings=report_mappings())
+    drafts = {
+        tag: {
+            **m,
+            "status": "draft",
+            "reviewed_by": None,
+            "reviewed_at": None,
+            "reviewer_note": None,
+        }
+        for tag, m in report_mappings().items()
+    }
+    report = build_report(result, cfg, generated_at=WHEN, mappings=drafts)
     assert "Mapping reviews" not in render_markdown(report)
+
+
+def test_bundled_pipa_reviews_are_shown(vulnerable: tuple[RunResult, HaechiConfig]) -> None:
+    from haechi.mappings import report_mappings
+
+    result, cfg = vulnerable
+    report = build_report(result, cfg, generated_at=WHEN, mappings=report_mappings())
+    markdown = render_markdown(report)
+    assert "`pipa:unique-identifier`: marofmar, 2026-12-06: maintainer, not legal counsel" in (
+        markdown
+    )
 
 
 # --- gate -------------------------------------------------------------------------------

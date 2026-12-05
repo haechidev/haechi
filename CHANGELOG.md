@@ -27,7 +27,8 @@ All notable changes to this project are documented here. The format is based on
   relevant") and `pipa:unique-identifier` (제24조제3항, 제24조의2제2항; 제24조의2제1항 as "may
   also be relevant") to 개인정보 보호법 (법률 제21445호) with verbatim excerpts from law.go.kr;
   `owasp-llm.yaml` maps LLM01 and LLM02 to the 2026 OWASP Top 10 for LLM Applications. Every
-  entry is `draft` until reviewed. Relevance texts are conditionals about real data, never
+  entry is `draft` until reviewed; the 개인정보 보호법 entries are reviewed by the maintainer
+  (not legal counsel) against 법률 제21445호. Relevance texts are conditionals about real data, never
   conclusions (a test rejects wording such as 위반 or "is a violation"), and attack cases that
   target resident registration numbers carry both PIPA tags. A reviewed entry must name its
   reviewer, date and the law version it was checked against, and stops loading when the
