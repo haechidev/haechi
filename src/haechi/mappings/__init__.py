@@ -44,7 +44,7 @@ class _Model(BaseModel):
 class Source(_Model):
     name: _Text
     url: _Text
-    version: _Text  # e.g. "법률 제21445호, 2026. 3. 10., 일부개정" or "2026"
+    version: _Text  # e.g. "법률 제21445호 (2026. 3. 10. 공포, 2026. 9. 11. 시행)" or "2026"
     effective: date | None = None
     retrieved: date
 

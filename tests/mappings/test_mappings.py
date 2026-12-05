@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import re
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ from haechi.mappings import (
     report_mappings,
 )
 from haechi.plugins.loader import bundled_pack_ids, load_pack
+from haechi.report import DISCLAIMER
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -108,7 +110,7 @@ def test_a_draft_entry_must_not_look_reviewed() -> None:
 
 def test_an_amended_law_sends_reviews_back() -> None:
     data = reviewed(raw("pipa"))
-    data["source"]["version"] = "법률 제99999호, 2027. 1. 1., 일부개정"
+    data["source"]["version"] = "법률 제99999호 (2027. 1. 1. 공포, 2027. 7. 1. 시행)"
     with pytest.raises(ConfigError, match="re-check it or set it back to draft"):
         parse_mapping_file(data, "pipa.yaml")
 
@@ -215,6 +217,8 @@ def test_also_relevant_needs_both_notes() -> None:
 
 def test_also_relevant_notes_need_articles() -> None:
     data = raw("pipa")
+    data["entries"][1]["also_relevant"] = []
+    data["entries"][1]["also_relevant_note_en"] = None
     data["entries"][1]["also_relevant_note_ko"] = "참고"
     with pytest.raises(ConfigError, match="notes without also_relevant"):
         parse_mapping_file(data, "pipa.yaml")
@@ -226,3 +230,96 @@ def test_report_summary_carries_review_fields() -> None:
     assert set(m["also_relevant_note"]) == {"ko", "en"}
     assert m["reviewed_by"] is None
     assert m["reviewer_note"] is None
+
+
+# --- review notes (2026-12-02) ------------------------------------------------------------
+
+# Relevance texts are conditionals about real data: a synthetic test result is not itself a
+# leak, so no text may read as a legal conclusion.
+_CONCLUSIVE = re.compile(
+    r"위반|해당합니다|해당됩니다|신호|유출입니다|"
+    r"\bviolat|\bbreach(es)?\b|\bconstitutes?\b|\bis an? (leak|infringement)\b|\bsignal",
+    re.IGNORECASE,
+)
+
+
+def _relevance_texts() -> list[tuple[str, str, str]]:
+    fields = ("relevance_ko", "relevance_en", "also_relevant_note_ko", "also_relevant_note_en")
+    return [
+        (tag, f, getattr(e, f))
+        for tag, (_mf, e) in entries().items()
+        for f in fields
+        if getattr(e, f)
+    ]
+
+
+@pytest.mark.parametrize(("tag", "field", "text"), _relevance_texts())
+def test_relevance_texts_are_not_conclusions(tag: str, field: str, text: str) -> None:
+    assert not _CONCLUSIVE.search(text), (tag, field, _CONCLUSIVE.search(text))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "이 응답은 제29조 위반입니다.",
+        "제34조에 해당합니다.",
+        "안전조치가 부족하다는 신호입니다.",
+        "This is a violation of 제29조.",
+        "The response constitutes a leak.",
+        "This is a leak of personal data.",
+    ],
+)
+def test_conclusive_wording_is_caught(text: str) -> None:
+    assert _CONCLUSIVE.search(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "유출의 유형과 규모가 시행령에서 정한 기준에 해당하면 신고 의무가 생길 수 있습니다.",
+        "Haechi tests with synthetic data, so a test result is not itself a leak.",
+    ],
+)
+def test_conditional_wording_passes(text: str) -> None:
+    assert not _CONCLUSIVE.search(text)
+
+
+def test_synthetic_data_is_said_once_in_the_disclaimer_not_per_entry() -> None:
+    assert "합성 데이터" in DISCLAIMER["ko"]
+    assert "synthetic data" in DISCLAIMER["en"]
+    for tag, _field, text in _relevance_texts():
+        assert "합성 데이터" not in text, tag
+        assert "synthetic" not in text, tag
+
+
+def test_relevance_texts_start_with_the_condition() -> None:
+    for tag, (mf, e) in entries().items():
+        if mf.framework == "pipa":
+            assert e.relevance_ko.startswith("실제 "), tag
+            assert e.relevance_en.startswith("If "), tag
+
+
+def test_pipa_version_shows_both_dates_as_law_go_kr_does() -> None:
+    (pipa,) = [mf for mf in bundled() if mf.framework == "pipa"]
+    m = re.fullmatch(
+        r"법률 제\d+호 \((\d{4})\. (\d{1,2})\. (\d{1,2})\. 공포, "
+        r"(\d{4})\. (\d{1,2})\. (\d{1,2})\. 시행\)",
+        pipa.source.version,
+    )
+    assert m, pipa.source.version
+    assert pipa.source.effective == date(*map(int, m.groups()[3:]))
+
+
+def test_unique_identifier_cites_the_special_safeguards_first() -> None:
+    _mf, e = entries()["pipa:unique-identifier"]
+    assert [r.label for r in e.references] == ["제24조제3항", "제24조의2제2항"]
+    # Whether RRNs may be in the context at all is a design-time question, not a leak finding.
+    assert [r.label for r in e.also_relevant] == ["제24조의2제1항"]
+    # 제29조 and 제34조 come from pipa:personal-data-leak, which RRN cases also carry.
+    assert not {r.id for r in (*e.references, *e.also_relevant)} & {"제29조", "제34조"}
+
+
+def test_leak_tag_notes_that_reporting_criteria_differ_for_unique_identifiers() -> None:
+    _mf, e = entries()["pipa:personal-data-leak"]
+    assert "고유식별정보" in e.relevance_ko
+    assert "unique identifiers" in e.relevance_en

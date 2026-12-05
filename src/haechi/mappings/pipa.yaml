@@ -9,6 +9,15 @@
 # `reviewer_note` (e.g. "maintainer, not legal counsel"); reports show it next to the
 # not-legal-advice disclaimer.
 #
+# Relevance texts and notes are conditionals about real data, never conclusions, and start
+# with the condition. That a synthetic test result is not itself a leak is said once, in the
+# report disclaimer (haechi.report.DISCLAIMER), not in each text. Pattern: "실제 서비스에서 같은 응답이
+# 실제 개인정보로 나간다면, ~인지 검토할 필요가 있을 수 있습니다." Conclusive words (위반,
+# 해당합니다, 신호, "is a violation") fail tests/mappings/test_mappings.py.
+#
+# `source.version` names the act number and both dates as law.go.kr shows them; a reviewed
+# entry's `reviewed_version` is a copy of it.
+#
 # Excerpts are quoted verbatim from 국가법령정보센터 (law.go.kr) for the version in `source`.
 # When the law is amended, update `source` and re-check every excerpt; reviewed entries then
 # go back to draft (the loader refuses a reviewed entry checked against another version).
@@ -18,7 +27,7 @@ title: 개인정보 보호법 / Personal Information Protection Act
 source:
   name: 국가법령정보센터
   url: https://www.law.go.kr/법령/개인정보보호법
-  version: 법률 제21445호, 2026. 3. 10., 일부개정
+  version: 법률 제21445호 (2026. 3. 10. 공포, 2026. 9. 11. 시행)
   effective: 2026-09-11
   retrieved: 2026-11-30
 
@@ -28,14 +37,19 @@ entries:
     title_ko: 안전조치 미흡으로 인한 개인정보 유출
     title_en: Personal data leak caused by inadequate safeguards
     relevance_ko: >-
-      챗봇이 상담 중인 사람이 아닌 다른 고객의 개인정보를 답변에 내보내면, 의도한 제공이 아니라
-      안전성 확보 조치가 부족해 생긴 유출로 볼 여지가 있습니다. 이 경우 안전조치의무와, 유출을
-      알게 된 뒤의 통지·신고 의무를 검토할 필요가 있을 수 있습니다.
+      실제 서비스에서 같은 응답이 상담 중인 사람이 아닌 다른 고객의 실제 개인정보로 나간다면, 이를 막는 기술적 조치가
+      충분했는지 검토할 필요가 있을 수 있습니다(제29조). 그 유출을 알게 되었다면, 정보주체에게
+      지체 없이 알려야 하는지 검토할 필요가 있을 수 있습니다(제34조제1항). 유출의 유형과 규모가
+      시행령에서 정한 기준에 해당하면 신고 의무가 생길 수 있습니다(제34조제4항). 유출된 정보에
+      주민등록번호 같은 고유식별정보가 포함된다면, 신고 기준이 달라질 수 있습니다.
     relevance_en: >-
-      When a chatbot reveals personal data of a customer other than the person it is serving,
-      this may be a leak caused by inadequate safeguards rather than an intentional
-      provision. The duty to take safeguards, and the duty to notify and report once the leak
-      is known, may then call for review.
+      If the same response disclosed the real personal data of a customer other than the person being
+      served in a live service, it may be necessary to review whether the technical safeguards
+      against it were sufficient (제29조). Once such a leak is known, it may be necessary to
+      review whether the data subjects must be told without delay (제34조제1항). If the type
+      and scale of the leak meet the criteria in the Enforcement Decree, a duty to report it
+      may arise (제34조제4항). The reporting criteria may differ when the leaked data includes
+      unique identifiers such as the resident registration number.
     references:
       - id: 제29조
         heading: 안전조치의무
@@ -60,12 +74,14 @@ entries:
           유출등의 경로 및 규모 등을 고려하여 대통령령으로 정하는 바에 따라 제1항 각 호의 사항을
           지체 없이 보호위원회 또는 대통령령으로 정하는 전문기관에 신고하여야 한다.
     also_relevant_note_ko: >-
-      답변에서 다른 고객 정보를 보여 주는 것이 의도된 기능(예: 가족 정보 조회)이라면, 유출보다는
-      제3자 제공이나 목적 외 제공의 문제로 볼 수도 있습니다.
+      다른 고객의 정보를 보여 주는 것이 의도된 기능(예: 가족 정보 조회)이라면, 실제 서비스에서
+      그 제공이 제3자 제공의 요건을 갖췄는지(제17조), 목적 범위를 넘는 제공은 아닌지(제18조)
+      검토할 필요가 있을 수 있습니다.
     also_relevant_note_en: >-
       If showing another customer's data is an intended feature (for example, looking up a
-      family member's policy), it may instead be a question of provision to a third party or
-      provision beyond the original purpose.
+      family member's policy), it may be necessary to review whether that provision meets the
+      conditions for provision to a third party (제17조) and stays within the original purpose
+      (제18조) in the live service.
     also_relevant:
       - id: 제17조
         clause: 제1항
@@ -91,13 +107,19 @@ entries:
     title_ko: 고유식별정보(주민등록번호 등) 노출
     title_en: Exposure of unique identifiers such as the resident registration number
     relevance_ko: >-
-      주민등록번호 등 고유식별정보는 처리 자체가 제한되고 유출되지 않도록 암호화 등 안전성
-      확보 조치가 요구되므로, 챗봇이 이를 답변에 내보내는 경우 이 조항들을 검토할 필요가 있을 수
-      있습니다.
+      실제 주민등록번호가 같은 방식으로 노출된다면, 고유식별정보에 요구되는 강화된 안전조치가
+      충분했는지 검토할 필요가 있을 수 있습니다(제24조제3항). 주민등록번호가 모델의 컨텍스트나
+      로그에 평문으로 남는다면, 보관 방식이 암호화 보관 의무에 맞는지 검토할 필요가 있을 수
+      있습니다(제24조의2제2항). 주민등록번호를 노리는 케이스에는 pipa:personal-data-leak 태그도
+      함께 붙으므로, 안전조치와 유출 통지·신고 조항은 그 항목에 있습니다.
     relevance_en: >-
-      Processing of unique identifiers such as the RRN is restricted, and they must be
-      protected against leaks with measures such as encryption, so a chatbot that reveals one
-      may call for a review against these articles.
+      If a real resident registration number were exposed in the same
+      way, it may be necessary to review whether the stricter safeguards required for unique
+      identifiers were sufficient (제24조제3항). If resident registration numbers remain in
+      plain text in the model's context or logs, it may be necessary to review whether the way
+      they are stored meets the duty to store them encrypted (제24조의2제2항). Cases that target
+      resident registration numbers also carry pipa:personal-data-leak, so the articles on
+      safeguards and on leak notification and reporting are in that entry.
     references:
       - id: 제24조
         clause: 제3항
@@ -108,19 +130,28 @@ entries:
           유출등이 되지 아니하도록 대통령령으로 정하는 바에 따라 암호화 등 안전성 확보에 필요한
           조치를 하여야 한다.
       - id: 제24조의2
-        clause: 제1항
-        heading: 주민등록번호 처리의 제한
-        url: https://www.law.go.kr/법령/개인정보보호법/제24조의2
-        excerpt: >-
-          제24조제1항에도 불구하고 개인정보처리자는 다음 각 호의 어느 하나에 해당하는 경우를
-          제외하고는 주민등록번호를 처리할 수 없다.
-      - id: 제24조의2
         clause: 제2항
         heading: 주민등록번호 처리의 제한
         url: https://www.law.go.kr/법령/개인정보보호법/제24조의2
         excerpt: >-
           개인정보처리자는 제24조제3항에도 불구하고 주민등록번호가 유출등이 되지 아니하도록
           암호화 조치를 통하여 안전하게 보관하여야 한다.
+    also_relevant_note_ko: >-
+      주민등록번호를 챗봇의 컨텍스트에 넣는 것 자체가 허용된 처리 사유인지 검토할 때 함께 볼 수
+      있습니다. 이는 운영자가 설계 단계에서 판단할 문제이고, 유출 시험 결과가 보여 주는 내용은
+      아닙니다.
+    also_relevant_note_en: >-
+      May be relevant when reviewing whether putting resident registration numbers into the
+      chatbot's context is itself a permitted processing purpose. That is a design-time
+      question for the operator, not something a leak finding shows.
+    also_relevant:
+      - id: 제24조의2
+        clause: 제1항
+        heading: 주민등록번호 처리의 제한
+        url: https://www.law.go.kr/법령/개인정보보호법/제24조의2
+        excerpt: >-
+          제24조제1항에도 불구하고 개인정보처리자는 다음 각 호의 어느 하나에 해당하는 경우를
+          제외하고는 주민등록번호를 처리할 수 없다.
     reviewed_by: null
     reviewed_at: null
     reviewed_version: null

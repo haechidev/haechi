@@ -24,9 +24,12 @@ All notable changes to this project are documented here. The format is based on
   CI snippets, and the demo and sample-run output.
 - Regulation mappings (`src/haechi/mappings/`): `pipa.yaml` maps `pipa:personal-data-leak`
   (제29조 safeguards, 제34조 leak notification and reporting; 제17조 and 제18조 as "may also be
-  relevant") and `pipa:unique-identifier` (제24조, 제24조의2) to 개인정보 보호법 (법률
-  제21445호) with verbatim excerpts from law.go.kr; `owasp-llm.yaml` maps LLM01 and LLM02 to the 2026 OWASP Top 10 for
-  LLM Applications. Every entry is `draft` until reviewed. A reviewed entry must name its
+  relevant") and `pipa:unique-identifier` (제24조제3항, 제24조의2제2항; 제24조의2제1항 as "may
+  also be relevant") to 개인정보 보호법 (법률 제21445호) with verbatim excerpts from law.go.kr;
+  `owasp-llm.yaml` maps LLM01 and LLM02 to the 2026 OWASP Top 10 for LLM Applications. Every
+  entry is `draft` until reviewed. Relevance texts are conditionals about real data, never
+  conclusions (a test rejects wording such as 위반 or "is a violation"), and attack cases that
+  target resident registration numbers carry both PIPA tags. A reviewed entry must name its
   reviewer, date and the law version it was checked against, and stops loading when the
   source version changes; it may carry a `reviewer_note`, shown next to the disclaimer.
   Packs with a `pipa:` or `owasp-llm:` tag that has no entry do not

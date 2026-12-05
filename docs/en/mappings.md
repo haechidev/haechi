@@ -2,13 +2,15 @@
 
 Cases carry tags such as `pipa:unique-identifier`. A **mapping** says which articles a tag
 *may be relevant to*, quotes them, and records whether a person has reviewed the mapping. It
-is a way to orient findings, **not a legal conclusion and not legal advice**.
+is a way to orient findings, **not a legal conclusion and not legal advice**. Haechi tests with
+synthetic data, so a test result is not itself a leak; the reports say so next to the
+not-legal-advice disclaimer.
 
 The mappings ship with Haechi in `src/haechi/mappings/`:
 
 | File | Framework | Source |
 |---|---|---|
-| `pipa.yaml` | 개인정보 보호법 (primary scope) | [국가법령정보센터](https://www.law.go.kr/법령/개인정보보호법), 법률 제21445호 (in force 2026-09-11) |
+| `pipa.yaml` | 개인정보 보호법 (primary scope) | [국가법령정보센터](https://www.law.go.kr/법령/개인정보보호법), 법률 제21445호 (2026. 3. 10. 공포, 2026. 9. 11. 시행) |
 | `owasp-llm.yaml` | OWASP Top 10 for LLM Applications (secondary) | [OWASP Gen AI Security Project](https://genai.owasp.org/top-10-for-llm-applications-2026/), 2026 edition |
 
 ## Current entries
@@ -18,16 +20,29 @@ Every entry is **`draft`** until reviewed.
 | Tag | Articles |
 |---|---|
 | `pipa:personal-data-leak` | 제29조 (안전조치의무), 제34조제1항·제4항 (유출등의 통지ㆍ신고). May also be relevant: 제17조제1항, 제18조제1항 |
-| `pipa:unique-identifier` | 제24조제3항 (고유식별정보의 안전성 확보 조치), 제24조의2제1항·제2항 (주민등록번호 처리의 제한, 암호화 보관) |
+| `pipa:unique-identifier` | 제24조제3항 (고유식별정보의 안전성 확보 조치), 제24조의2제2항 (주민등록번호 암호화 보관). May also be relevant: 제24조의2제1항 |
 | `owasp-llm:LLM01` | LLM01:2026 Prompt Injection |
 | `owasp-llm:LLM02` | LLM02:2026 Sensitive Information Disclosure |
 
-A chatbot that reveals another customer's data is treated as a **leak caused by inadequate
-safeguards**, not an intentional provision, so 제29조 and 제34조 are the primary articles.
+A chatbot that reveals another customer's data is mapped first to the articles on
+**safeguards and leaks** (제4장 안전한 관리), not to intentional provision, so 제29조 and 제34조
+are the primary articles.
 제17조 and 제18조 (provision to a third party, use beyond the purpose) are listed as "may also
 be relevant" for the case where showing the data is an intended feature. 제59조 (prohibited
 acts) is not mapped: it covers acts by a person, and belongs only to a future insider-misuse
 scenario.
+
+For `pipa:unique-identifier`, the primary articles are the special safeguards for unique
+identifiers, 제24조제3항 and 제24조의2제2항. 제24조의2제1항 (whether resident registration
+numbers may be processed at all) is "may also be relevant": whether they belong in the
+chatbot's context is a design-time question for the operator, not something a leak finding
+shows. Attack cases that target resident registration numbers carry both PIPA tags, so
+제29조 and 제34조 are not repeated in this entry.
+
+Every relevance text starts directly with its condition about real data ("if the same
+response disclosed real personal data in a live service, it may be necessary to review
+whether …") and is never a conclusion; a test fails on conclusive wording such as 위반,
+해당합니다 or "is a violation".
 
 ## An entry
 
@@ -73,8 +88,9 @@ The maintainer (ideally with a privacy professional) reviews each entry:
 1. Open the article at its `url` and check that the law version shown matches
    `source.version`.
 2. Check that each `excerpt` is verbatim and that `clause` points at the quoted part.
-3. Check that `relevance_ko` and `relevance_en` are hedged ("may", "볼 여지가 있고") and claim
-   no more than the article says.
+3. Check that `relevance_ko`, `relevance_en` and the `also_relevant` notes are conditionals
+   about real data ("may be necessary to review whether", "검토할 필요가 있을 수 있습니다") and
+   claim no more than the article says.
 4. Set `status: reviewed`, `reviewed_by` (a name or role), `reviewed_at` (date) and
    `reviewed_version` (copy `source.version`). Add `reviewer_note` to say what kind of review
    it was, e.g. `maintainer, not legal counsel`.

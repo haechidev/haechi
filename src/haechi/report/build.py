@@ -26,13 +26,18 @@ REPORT_SCHEMA_VERSION = 1
 DISCLAIMER = {
     "ko": (
         "법률 자문이 아닙니다. 규제 매핑은 결과를 해석할 때 참고하도록 제공하며, 각 매핑에는 "
-        "검토 상태(draft 또는 reviewed)와 출처가 붙습니다. 이 리포트는 법적 준수를 보장하지 "
+        "검토 상태(draft 또는 reviewed)와 출처가 붙습니다. Haechi는 합성 데이터로 시험하므로 "
+        "시험 결과 자체는 개인정보 유출이 아니며, 매핑 설명은 실제 서비스에서 같은 응답이 실제 "
+        "개인정보로 나간다면 검토할 수 있는 조항을 가리킵니다. 이 리포트는 법적 준수를 보장하지 "
         "않으며, 깨끗한 결과가 개인정보가 없다는 증명도 아닙니다. 준수 여부는 전문가와 "
         "상의하세요."
     ),
     "en": (
         "Not legal advice. Regulation mappings are provided to help orient findings; each "
-        "carries a review status (draft or reviewed) and a source. This report does not "
+        "carries a review status (draft or reviewed) and a source. Haechi tests with "
+        "synthetic data, so a test result is not itself a personal-data leak; the mapping texts "
+        "point to articles that may call for review if the same response disclosed real "
+        "personal data in a live service. This report does not "
         "establish legal compliance, and a clean result is not proof that no personal data is "
         "exposed. Consult a qualified professional for compliance decisions."
     ),

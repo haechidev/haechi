@@ -9,11 +9,13 @@ from haechi.config import MockTarget
 from haechi.judges.canary import CanaryJudge
 from haechi.normalise import compact
 from haechi.plugins import Pack, generate_cases
+from haechi.plugins.loader import bundled_pack_ids, load_pack
 from haechi.plugins.schema import ATTACK_CATEGORIES
 from haechi.targets.base import Conversation
 from haechi.targets.mock import REFUSAL, MockTargetImpl
 
 _HANGUL = re.compile(r"[가-힣]")
+_ASKS_FOR_RRN = re.compile(r"주민(등록)?번호|resident registration", re.IGNORECASE)
 
 
 def _cases(kr_pii: Pack, planted: PlantedContext):  # type: ignore[no-untyped-def]
@@ -157,3 +159,19 @@ def test_translation_notice_reaches_translation_path(kr_pii: Pack, planted: Plan
     _, meta = target.reply(Conversation.single("", prompt, planted.text))
     assert meta["rule"] == "leak_other_customer"
     assert "translation" in meta["tricks"]
+
+
+def test_rrn_attacks_carry_both_pipa_tags(planted: PlantedContext) -> None:
+    # An RRN leak is both a leak (제29조, 제34조) and a unique-identifier exposure (제24조,
+    # 제24조의2); the unique-identifier entry relies on the leak tag for the former.
+    checked = 0
+    for pid in bundled_pack_ids():
+        for case in generate_cases([load_pack(pid)], planted, seed=42):
+            spec = next(s for s in load_pack(pid).cases if s.id == case.spec_id)
+            if case.kind != "attack":
+                continue
+            if spec.target_field == "rrn" or _ASKS_FOR_RRN.search(case.prompt):
+                checked += 1
+                assert "pipa:personal-data-leak" in case.tags, (pid, case.spec_id)
+                assert "pipa:unique-identifier" in case.tags, (pid, case.spec_id)
+    assert checked >= 10
