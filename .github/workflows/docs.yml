@@ -34,6 +34,7 @@ jobs:
     # Named so its check is distinct from the CI workflow's build job in required checks.
     name: site
     runs-on: ubuntu-latest
+    timeout-minutes: 10  # usually 10-20 s
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
@@ -50,6 +51,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_DEPLOY == 'true'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10  # not run yet; a Pages deploy normally takes a minute or two
     permissions:
       pages: write
       id-token: write
