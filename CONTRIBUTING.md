@@ -40,6 +40,9 @@ uv run --only-group docs python scripts/build_site.py --build --serve
 uv run --no-project python scripts/build_site.py --check   # quick source check, no build
 ```
 
+`--build` writes to a new temporary directory and prints its path. To choose the directory,
+pass `--out DIR`; it must be empty or absent, because the script never deletes files.
+
 The build fails on Zensical warnings and broken links in the docs, on broken links, anchors or
 asset paths in the landing pages, on pages missing from either nav, and on a landing page over
 100 KB including what it loads. When you add a docs page, add it to `docs/en` and `docs/ko`

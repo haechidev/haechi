@@ -201,17 +201,47 @@ def _fake_docs_build(root: Path, sites) -> None:
 
 def test_assemble_without_a_build_fails(tmp_path):
     root = _copy_repo(tmp_path)
+    assert site.main(["--root", str(root), "--out", str(root / "site")]) == 1
+
+
+def test_assemble_needs_an_out_directory(tmp_path, capsys):
+    root = _copy_repo(tmp_path)
     assert site.main(["--root", str(root)]) == 1
+    assert "--out" in capsys.readouterr().err
+
+
+def test_build_refuses_a_non_empty_out_and_deletes_nothing(tmp_path, sites, capsys):
+    out = tmp_path / "site"
+    out.mkdir()
+    keep = out / "keep.txt"
+    keep.write_text("mine", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="never deletes"):
+        site.build_docs(ROOT, sites, out)
+    assert site.main(["--build", "--out", str(out)]) == 1
+    assert "not empty" in capsys.readouterr().err
+    assert [p.name for p in out.iterdir()] == ["keep.txt"]
+    assert keep.read_text(encoding="utf-8") == "mine"
+
+
+def test_the_temporary_build_copies_every_included_file(sites):
+    names = site.snippet_sources(sites)
+    assert "RESPONSIBLE_USE.md" in names
+    assert all((ROOT / name).is_file() for name in names)
+
+
+def test_the_script_deletes_nothing():
+    text = (ROOT / "scripts/build_site.py").read_text(encoding="utf-8")
+    assert not re.search(r"rmtree|\.unlink\(|os\.remove|\.rmdir\(", text)
 
 
 def test_assemble_writes_a_complete_stable_site(tmp_path):
     root = _copy_repo(tmp_path)
     sites = [site.load_site(root / name) for name in site.CONFIGS]
     _fake_docs_build(root, sites)
-    assert site.main(["--root", str(root)]) == 0
     out = root / "site"
+    assert site.main(["--root", str(root), "--out", str(out)]) == 0
     first = (out / "llms.txt").read_bytes(), (out / "llms-full.txt").read_bytes()
-    assert site.main(["--root", str(root)]) == 0
+    assert site.main(["--root", str(root), "--out", str(out)]) == 0
     assert first == ((out / "llms.txt").read_bytes(), (out / "llms-full.txt").read_bytes())
     for name in site.REQUIRED:
         assert (out / name).is_file(), name

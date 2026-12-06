@@ -46,17 +46,16 @@ This repository is public.
 ## Branches and merging
 - **Never commit to `main` directly.** Start every piece of work on a new branch from an
   up-to-date `main`: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`, `ci/<topic>`.
-- One ClickUp task ↔ one branch. Keep branches small enough to review in one sitting.
+- One task ↔ one branch. Keep branches small enough to review in one sitting.
 - The maintainer reviews and merges. Claude never merges into `main`, and never pushes or
   opens PRs without being asked.
 - Before handing over: tests and Ruff pass on the branch; summarise the commits for review.
 
-## Work log
-The maintainer tracks tasks and a work log in a private task tracker (details in the
-git-ignored `CLAUDE.local.md`). Before starting, the task is moved to "in progress"; after
-committing, a dated log entry is appended (branch, commits, what changed and why, test
-results, decisions); after merge or release, release details are added and the task is closed.
-Never paste real personal data or secrets into the log.
+## Deleting files
+- Never delete files or directories outside a temporary worktree without asking first, even
+  git-ignored build output such as `site/`. Build into a temporary directory instead
+  (`scripts/build_site.py --build` does this by default).
+- `.claude/settings.json` makes `rm` and `git clean` ask for approval and denies `rm -rf`.
 
 ## Workflow
 - `uv sync` · `uv run pytest --cov=haechi` · `uv run ruff check . && uv run ruff format .`
