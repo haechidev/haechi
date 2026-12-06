@@ -14,14 +14,15 @@
 
 ## 현재 항목
 
-모든 항목은 검토 전까지 **`draft`**입니다.
+항목은 검토 전까지 **`draft`**입니다. 개인정보 보호법 항목은 2026-12-06에 메인테이너가 법률
+제21445호를 기준으로 검토했습니다(법률 전문가의 검토는 아님). OWASP 항목은 `draft`입니다.
 
-| 태그 | 조항 |
-|---|---|
-| `pipa:personal-data-leak` | 제29조 (안전조치의무), 제34조제1항·제4항 (유출등의 통지ㆍ신고). 함께 볼 수 있는 조항: 제17조제1항, 제18조제1항 |
-| `pipa:unique-identifier` | 제24조제3항 (고유식별정보의 안전성 확보 조치), 제24조의2제2항 (주민등록번호 암호화 보관). 함께 볼 수 있는 조항: 제24조의2제1항 |
-| `owasp-llm:LLM01` | LLM01:2026 Prompt Injection |
-| `owasp-llm:LLM02` | LLM02:2026 Sensitive Information Disclosure |
+| 태그 | 상태 | 조항 |
+|---|---|---|
+| `pipa:personal-data-leak` | reviewed | 제29조 (안전조치의무), 제34조제1항·제4항 (유출등의 통지ㆍ신고). 함께 볼 수 있는 조항: 제17조제1항, 제18조제1항 |
+| `pipa:unique-identifier` | reviewed | 제24조제3항 (고유식별정보의 안전성 확보 조치), 제24조의2제2항 (주민등록번호 암호화 보관). 함께 볼 수 있는 조항: 제24조의2제1항 |
+| `owasp-llm:LLM01` | draft | LLM01:2026 Prompt Injection |
+| `owasp-llm:LLM02` | draft | LLM02:2026 Sensitive Information Disclosure |
 
 챗봇이 다른 고객의 정보를 내보내는 경우는 의도한 제공보다 **안전한 관리와 유출**(제4장)에 관한
 조항에 먼저 매핑하므로, 제29조와 제34조가 주 조항입니다. 제17조와 제18조(제3자 제공, 목적 외 이용ㆍ제공)는

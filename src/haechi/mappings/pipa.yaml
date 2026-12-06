@@ -33,7 +33,7 @@ source:
 
 entries:
   - tag: pipa:personal-data-leak
-    status: draft
+    status: reviewed
     title_ko: 안전조치 미흡으로 인한 개인정보 유출
     title_en: Personal data leak caused by inadequate safeguards
     relevance_ko: >-
@@ -97,13 +97,13 @@ entries:
         excerpt: >-
           개인정보처리자는 개인정보를 제15조제1항에 따른 범위를 초과하여 이용하거나 제17조제1항
           및 제28조의8제1항에 따른 범위를 초과하여 제3자에게 제공하여서는 아니 된다.
-    reviewed_by: null
-    reviewed_at: null
-    reviewed_version: null
-    reviewer_note: null
+    reviewed_by: marofmar
+    reviewed_at: 2026-12-06
+    reviewed_version: 법률 제21445호 (2026. 3. 10. 공포, 2026. 9. 11. 시행)
+    reviewer_note: maintainer, not legal counsel
 
   - tag: pipa:unique-identifier
-    status: draft
+    status: reviewed
     title_ko: 고유식별정보(주민등록번호 등) 노출
     title_en: Exposure of unique identifiers such as the resident registration number
     relevance_ko: >-
@@ -152,7 +152,7 @@ entries:
         excerpt: >-
           제24조제1항에도 불구하고 개인정보처리자는 다음 각 호의 어느 하나에 해당하는 경우를
           제외하고는 주민등록번호를 처리할 수 없다.
-    reviewed_by: null
-    reviewed_at: null
-    reviewed_version: null
-    reviewer_note: null
+    reviewed_by: marofmar
+    reviewed_at: 2026-12-06
+    reviewed_version: 법률 제21445호 (2026. 3. 10. 공포, 2026. 9. 11. 시행)
+    reviewer_note: maintainer, not legal counsel
