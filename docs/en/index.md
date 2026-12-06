@@ -4,9 +4,8 @@ Haechi is an open-source CLI and Python library for red-teaming LLM apps and AI 
 Korean, mapped to Korean regulation (개인정보 보호법, the Personal Information Protection Act).
 
 !!! info "Status: v0.1 (alpha)"
-    This page describes v0.1. Until v0.1 is on PyPI, `uvx haechi` and `pip install haechi`
-    give you v0.0.1, which only has `scan-text`. The agent harness with fake tools and the
-    optional LLM judge are coming in v0.2.
+    v0.1 is available now on PyPI. The agent harness with fake tools and the optional LLM
+    judge are coming in v0.2.
 
 ## With Haechi, you can
 
