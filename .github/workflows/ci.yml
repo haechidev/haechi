@@ -15,6 +15,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10  # usually 10-30 s; leaves room for the actionlint hook's first Go build
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
@@ -27,6 +28,7 @@ jobs:
 
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20  # slowest is Windows at about 1.5-2 min, macOS about 1 min
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +52,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10  # usually 10-20 s
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
@@ -64,6 +67,7 @@ jobs:
     # is imported from src/, and run the CLI and both mock demos.
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10  # usually 10-20 s per artefact
     strategy:
       fail-fast: false
       matrix:
