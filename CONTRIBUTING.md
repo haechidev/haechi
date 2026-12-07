@@ -17,6 +17,7 @@ Common tasks:
 
 ```bash
 uv run pytest --cov=haechi    # tests with coverage
+PYTHONWARNDEFAULTENCODING=1 uv run pytest   # as CI runs them: text I/O must name its encoding
 uv run ruff check .           # lint
 uv run ruff format .          # format
 uv run haechi --help          # try the CLI
