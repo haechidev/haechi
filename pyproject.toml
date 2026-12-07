@@ -85,6 +85,13 @@ extend-immutable-calls = ["typer.Argument", "typer.Option"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+# Text I/O without an explicit encoding uses the locale encoding (cp949 on Korean Windows).
+# With PYTHONWARNDEFAULTENCODING=1 (set in CI) such calls in haechi or the tests fail the run;
+# third-party code is left alone.
+filterwarnings = [
+    "error::EncodingWarning:haechi\\b",
+    "error::EncodingWarning:tests\\b",
+]
 
 [tool.coverage.run]
 source = ["haechi"]

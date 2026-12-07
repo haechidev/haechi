@@ -41,6 +41,9 @@ jobs:
             python-version: "3.13"
     env:
       PYTHONUTF8: "1"
+      # Report text I/O without encoding= (PEP 597); pyproject.toml makes it an error in
+      # haechi and the tests. UTF-8 mode above would otherwise hide a missing encoding.
+      PYTHONWARNDEFAULTENCODING: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
