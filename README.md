@@ -6,9 +6,9 @@ Act).**
 
 > Named after 해치, the mythical creature that judges right from wrong.
 
-> **Status: v0.1 in development.** This README describes v0.1. The release on PyPI is still
-> v0.0.1, which only has `scan-text`. To try the rest now, install from this repository:
-> `uv tool install git+https://github.com/haechidev/haechi`.
+> **Status: v0.1 (alpha), available now on PyPI:** `uv tool install haechi` or
+> `pip install haechi`. The agent harness with fake tools and the optional LLM judge are
+> coming in v0.2.
 
 ## With Haechi, you can
 
