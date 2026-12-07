@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Groundwork for the agent harness: `haechi.tools`, fake tools for testing agents. A tool kit
+  (YAML, schema version 1) defines tools whose names and parameters can mirror an
+  application's own, each backed by a fixed behaviour (lookup, document, confirmation request,
+  action, egress). The bundled `insurance-crm` kit answers from the seeded fake customer
+  records, records every call (bad calls included), and never uses the network: actions and
+  egress only record the call. Not wired into `haechi run` yet.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added
