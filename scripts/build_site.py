@@ -1,6 +1,6 @@
 """Build and check haechi.dev: landing pages, English and Korean docs, llms.txt.
 
-Layout of the assembled ``site/`` (one GitHub Pages artefact)::
+Layout of the assembled site (one GitHub Pages artefact)::
 
     /            website/index.html      English landing page (hand-written HTML + CSS)
     /ko/         website/ko/index.html   Korean landing page
@@ -12,7 +12,13 @@ Usage::
 
     uv run --only-group docs python scripts/build_site.py --build          # build + check
     uv run --only-group docs python scripts/build_site.py --build --serve  # ... and preview
+    uv run --only-group docs python scripts/build_site.py --build --out site  # what CI runs
     uv run --no-project python scripts/build_site.py --check               # no build needed
+
+``--build`` writes to a new temporary directory unless ``--out`` names one, and it refuses a
+non-empty ``--out``: the script never deletes anything. Zensical builds in a temporary copy of
+the configs and docs (its ``site_dir`` must sit inside the project), then the result is copied
+into ``--out``.
 
 Checks (any failure exits 1):
 
@@ -42,6 +48,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -413,16 +420,49 @@ def docs_paths(sites: list[Site]) -> frozenset[str]:
 # --------------------------------------------------------------------------- build and serve
 
 
-def build_docs(root: Path, sites: list[Site]) -> None:
-    shutil.rmtree(root / SITE, ignore_errors=True)
+def docs_out(site: Site, out: Path) -> Path:
+    """Where a docs site goes inside ``out``: its ``site_dir`` with ``site/`` replaced."""
+    return out / site.site_dir.relative_to(site.config.parent / SITE)
+
+
+def snippet_sources(sites: list[Site]) -> set[str]:
+    """Files outside the docs that the pages include with ``--8<--``."""
+    names = set()
     for site in sites:
-        cmd = [sys.executable, "-m", "zensical", "build", "--strict", "--clean"]
-        subprocess.run([*cmd, "-f", site.config.name], cwd=root, check=True)
+        for page in site.docs_dir.rglob("*.md"):
+            names |= {m.group(1) for m in _SNIPPET.finditer(page.read_text(encoding="utf-8"))}
+    return names
 
 
-def assemble(root: Path, sites: list[Site]) -> Path:
-    out = root / SITE
-    missing = [s.site_dir for s in sites if not (s.site_dir / "index.html").is_file()]
+def build_docs(root: Path, sites: list[Site], out: Path) -> None:
+    """Build both docs sites into ``out``, which must be empty or absent.
+
+    Zensical writes only to the ``site_dir`` in its config, inside the project, so the build
+    runs in a temporary copy of the configs, the docs and the files they include, and the
+    result is copied to ``out``. Nothing in ``root`` is written or deleted.
+    """
+    if out.exists() and any(out.iterdir()):
+        raise FileExistsError(
+            f"{out} is not empty; this script never deletes files, so choose another --out "
+            "or empty it yourself"
+        )
+    with tempfile.TemporaryDirectory(prefix="haechi-site-src-") as tmp:
+        src = Path(tmp)
+        for site in sites:
+            shutil.copy2(site.config, src / site.config.name)
+            docs = site.docs_dir.relative_to(root)
+            shutil.copytree(site.docs_dir, src / docs)
+        for name in snippet_sources(sites):
+            (src / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(root / name, src / name)
+        for site in sites:
+            cmd = [sys.executable, "-m", "zensical", "build", "--strict", "--clean"]
+            subprocess.run([*cmd, "-f", site.config.name], cwd=src, check=True)
+        shutil.copytree(src / SITE, out, dirs_exist_ok=True)
+
+
+def assemble(root: Path, sites: list[Site], out: Path) -> Path:
+    missing = [docs_out(s, out) for s in sites if not (docs_out(s, out) / "index.html").is_file()]
     if missing:
         raise FileNotFoundError(f"build the docs first (--build): {missing}")
     shutil.copytree(root / WEBSITE, out, dirs_exist_ok=True)
@@ -432,7 +472,7 @@ def assemble(root: Path, sites: list[Site]) -> Path:
 
 
 def check_built(out: Path) -> list[str]:
-    problems = [f"site/{name} is missing" for name in REQUIRED if not (out / name).is_file()]
+    problems = [f"{out / name} is missing" for name in REQUIRED if not (out / name).is_file()]
     problems += check_landing(out)
     for name in ("llms.txt", "llms-full.txt"):
         if (out / name).is_file():
@@ -455,6 +495,12 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--build", action="store_true", help="build both doc sites with Zensical")
     parser.add_argument("--serve", nargs="?", type=int, const=8000, metavar="PORT")
     parser.add_argument("--root", type=Path, default=ROOT, help="repository root")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        help="output directory; --build needs it empty or absent and defaults to a new "
+        "temporary directory, assembling without --build needs it",
+    )
     args = parser.parse_args(argv)
 
     sites = [load_site(args.root / name) for name in CONFIGS]
@@ -462,21 +508,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         virtual = docs_paths(sites) | frozenset(GENERATED)
         problems += check_landing(args.root / WEBSITE, virtual)
+    elif args.out is None and not args.build:
+        problems.append("name the directory to assemble with --out (or build with --build)")
     elif not problems:
+        out = args.out or Path(tempfile.mkdtemp(prefix="haechi-site-"))
         try:
             if args.build:
-                build_docs(args.root, sites)
-            out = assemble(args.root, sites)
-        except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+                build_docs(args.root, sites, out)
+            assemble(args.root, sites, out)
+        except (FileNotFoundError, FileExistsError, subprocess.CalledProcessError) as exc:
             problems.append(str(exc))
         else:
             problems += check_built(out)
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print("Site checks passed." if args.check else f"Built and checked {args.root / SITE}")
+    print("Site checks passed." if args.check else f"Built and checked {out}")
     if args.serve and not args.check:
-        serve(args.root / SITE, args.serve)
+        serve(out, args.serve)
     return 0
 
 

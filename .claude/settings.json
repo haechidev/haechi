@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "ask": ["Bash(rm:*)", "Bash(git clean:*)"],
+    "deny": ["Bash(rm -rf:*)", "Bash(rm -fr:*)", "Bash(rm -Rf:*)", "Bash(rm -r -f:*)"]
+  }
+}
