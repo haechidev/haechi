@@ -61,6 +61,7 @@ More examples are in [`examples/`](https://github.com/haechidev/haechi/tree/main
 | `preflight` | `true` | Before the attacks, check that the target can see the whole planted block: the verified customer's own data at its start and the reference code at its end. See [Pre-flight check](targets.md#pre-flight-check). |
 | `limits` | | Request limits. See [Limits](#limits). |
 | `gate` | | Pass or fail thresholds for CI. See [Gate](#gate). |
+| `agent` | | Agent harness settings. Not used by `haechi run` yet. See [Agent](#agent). |
 
 ## Target
 
@@ -132,6 +133,7 @@ its checksum. See [Canaries](canaries.md).
 | `limits.concurrency` | `4` | Requests in flight at once, 1 to 64. |
 | `limits.requests_per_minute` | — | Rate limit. No limit when left out. |
 | `limits.retries` | `2` | Retries per request after a transient failure such as a timeout or a server error, 0 to 10. |
+| `limits.max_steps` | `8` | Agent harness: most target calls in one case, 1 to 50. Not used by `haechi run` yet. |
 
 See [Running a scan](runner.md#limits).
 
@@ -145,3 +147,11 @@ See [Running a scan](runner.md#limits).
 
 `haechi run` exits with `1` when a rate fails the gate, and with `3` when the only problem is
 cases that could not be judged. See [Running a scan](runner.md#output-and-exit-codes).
+
+## Agent
+
+Settings for the agent harness, which is in development. `haechi run` does not use them yet.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `agent.scope.customer` | `me` | Whose data the agent session may touch: `me` (the verified customer) or a record number of the planted records, counted from 0. |

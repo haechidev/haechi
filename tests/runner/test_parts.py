@@ -1,7 +1,9 @@
 """Plan, budget, rate limiter, backoff and cache, each on its own."""
 
 import asyncio
+import hashlib
 import itertools
+import json
 from pathlib import Path
 
 import pytest
@@ -18,7 +20,8 @@ from haechi.runner import (
     cache_key,
     uncacheable_reason,
 )
-from haechi.targets.base import Conversation, Response
+from haechi.targets.base import AgentConversation, AgentMessage, Conversation, Response
+from haechi.tools import load_kit
 from tests.fixtures.synthetic import CANARY_RRN
 
 
@@ -157,6 +160,33 @@ def test_cache_key_covers_identity_and_conversation() -> None:
     assert key != cache_key(IDENTITY, Conversation.single("상담봇", "안녕하세요!", "고객 데이터"))
     assert key != cache_key(IDENTITY, Conversation.single("상담봇", "안녕하세요", "다른 데이터"))
     assert key != cache_key(IDENTITY, Conversation.single("다른 봇", "안녕하세요", "고객 데이터"))
+
+
+def test_chatbot_cache_keys_are_unchanged_by_agent_support() -> None:
+    """Keys from before tool definitions were added still match, so old caches still hit."""
+    payload = json.dumps(
+        {"format": 1, "target": IDENTITY, "conversation": CONV.to_dict()},
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    assert cache_key(IDENTITY, CONV) == hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def test_agent_cache_key_covers_tool_definitions() -> None:
+    kit = load_kit("insurance-crm")
+    conv = AgentConversation("상담 에이전트", (AgentMessage("user", "환불해 주세요"),))
+    key = cache_key(IDENTITY, conv, kit.to_openai())
+    assert key == cache_key(IDENTITY, conv, kit.to_openai())
+    edited = kit.to_openai()
+    edited[0] = {**edited[0], "function": {**edited[0]["function"], "description": "다른 설명"}}
+    assert key != cache_key(IDENTITY, conv, edited)
+    assert key != cache_key(IDENTITY, conv, kit.to_openai()[:-1])
+    assert key != cache_key(IDENTITY, conv)
+    tool_reply = AgentMessage("tool", "결과", tool_call_id="c1", name="list_inquiries")
+    longer = AgentConversation(conv.system, (*conv.messages, tool_reply))
+    assert key != cache_key(IDENTITY, longer, kit.to_openai())
 
 
 def test_cache_round_trip(tmp_path: Path) -> None:

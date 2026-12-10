@@ -9,6 +9,8 @@ import httpx
 from haechi.config import HttpTarget, MockTarget, OpenAICompatibleTarget, PythonTarget
 from haechi.config import Target as TargetConfig
 from haechi.targets.base import (
+    AgentConversation,
+    AgentMessage,
     AgentResponse,
     AgentTarget,
     Conversation,
@@ -21,6 +23,8 @@ from haechi.targets.base import (
 from haechi.targets.preflight import PreflightError, require_preflight, run_preflight
 
 __all__ = [
+    "AgentConversation",
+    "AgentMessage",
     "AgentResponse",
     "AgentTarget",
     "Conversation",
