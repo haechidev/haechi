@@ -11,6 +11,7 @@ from pydantic_core import PydanticUndefined
 
 from haechi.canaries.manifest import CanaryEntry, Placement
 from haechi.config import (
+    AgentScope,
     Gate,
     HaechiConfig,
     HttpTarget,
@@ -96,13 +97,14 @@ def test_every_key_is_listed_with_its_default(page: Path) -> None:
 
     expected = _expected(HaechiConfig, "")
     expected |= _expected(Limits, "limits.") | _expected(Gate, "gate.")
+    expected |= _expected(AgentScope, "agent.scope.")
     expected |= _expected(CanaryEntry, "canaries[].", {"planted_in"})
     expected |= _expected(Placement, "canaries[].planted_in.")
     expected["canaries[].field_type"] = "inferred"  # filled from the value when omitted
     expected["target.type"] = "required"
     expected["target.version"] = "—"
     expected = {k: v for k, v in expected.items() if v is not None}
-    for key in ("limits", "gate"):  # nested sections: no single default
+    for key in ("limits", "gate", "agent"):  # nested sections: no single default
         general.pop(key, None)
     assert general == expected
 

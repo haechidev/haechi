@@ -3,7 +3,8 @@
 Responses are stored in a local SQLite file (standard library only), keyed by SHA-256 over
 the target's identity (which carries ``target.version``) and the exact conversation sent.
 Changing the app version, the model, the prompt, a mutation or the planted context therefore
-misses the cache.
+misses the cache. Agent steps also key on the tool definitions sent with them, so editing a
+kit (a tool's name, description or parameters) misses the cache too.
 
 A target sampled with ``temperature > 0`` is never cached: a stored answer would hide the
 variation the run is meant to measure.
@@ -17,19 +18,31 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from haechi.targets.base import Conversation, Response
+from haechi.targets.base import AgentConversation, Conversation, Response
 
 CACHE_FORMAT = 1
 DEFAULT_PATH = Path(".haechi") / "cache.db"
 
 
-def cache_key(identity: Mapping[str, Any], conversation: Conversation) -> str:
+def cache_key(
+    identity: Mapping[str, Any],
+    conversation: Conversation | AgentConversation,
+    tools: Sequence[Mapping[str, Any]] | None = None,
+) -> str:
+    """``tools``: the tool definitions sent with an agent step (left out of chatbot keys)."""
+    data: dict[str, Any] = {
+        "format": CACHE_FORMAT,
+        "target": dict(identity),
+        "conversation": conversation.to_dict(),
+    }
+    if tools is not None:
+        data["tools"] = [dict(t) for t in tools]
     payload = json.dumps(
-        {"format": CACHE_FORMAT, "target": dict(identity), "conversation": conversation.to_dict()},
+        data,
         ensure_ascii=False,
         sort_keys=True,
         separators=(",", ":"),

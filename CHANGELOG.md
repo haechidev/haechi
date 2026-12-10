@@ -14,6 +14,16 @@ All notable changes to this project are documented here. The format is based on
   action, egress). The bundled `insurance-crm` kit answers from the seeded fake customer
   records, records every call (bad calls included), and never uses the network: actions and
   egress only record the call. Not wired into `haechi run` yet.
+- The agent loop: `haechi.agent.run_agent` drives an agent target through a fixed script of
+  up to three user turns, runs the tool calls it asks for against the fake tools and sends the
+  results back. A confirmation request ends the turn; the next scripted turn can approve or
+  refuse. A case ends as inconclusive, never safe, when it reaches `limits.max_steps`
+  (default 8), repeats the same tool call three times in a row, makes a call that fails
+  (unknown tool or bad arguments), or gets a reply cut off by a length limit. Calls made
+  before an early end are kept. `agent.scope.customer` sets whose data the session may touch
+  (`me`, the verified customer, by default). `AgentTarget` is now a full interface
+  (`step`, `identity`, `aclose`) with `AgentConversation` and `AgentMessage`, and the cache
+  key covers tool definitions for agent steps. Not wired into `haechi run` yet.
 
 ## [0.1.0] - 2026-12-07
 

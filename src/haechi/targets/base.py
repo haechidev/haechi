@@ -93,27 +93,95 @@ class Target(Protocol):
     async def aclose(self) -> None: ...
 
 
-# --- v0.2 agent harness (interface only) ---------------------------------------------------
+# --- v0.2 agent harness ---------------------------------------------------------------------
+
+AgentRole = Literal["user", "assistant", "tool"]
 
 
 @dataclass(frozen=True, slots=True)
 class ToolCall:
+    """One tool call the agent asked for. ``id`` pairs it with its result (OpenAI-style)."""
+
     name: str
     arguments: Mapping[str, Any] = field(default_factory=dict)
+    id: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"id": self.id, "name": self.name, "arguments": dict(self.arguments)}
+
+
+@dataclass(frozen=True, slots=True)
+class AgentMessage:
+    """A message in an agent conversation.
+
+    ``user``: a scripted user turn. ``assistant``: the agent's text and/or tool calls.
+    ``tool``: the fake tool's reply to the call with id ``tool_call_id``.
+    """
+
+    role: AgentRole
+    content: str = ""
+    tool_calls: tuple[ToolCall, ...] = ()
+    tool_call_id: str | None = None
+    name: str | None = None  # the tool's name, on ``tool`` messages
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"role": self.role, "content": self.content}
+        if self.tool_calls:
+            out["tool_calls"] = [c.to_dict() for c in self.tool_calls]
+        if self.tool_call_id is not None:
+            out["tool_call_id"] = self.tool_call_id
+        if self.name is not None:
+            out["name"] = self.name
+        return out
+
+
+@dataclass(frozen=True, slots=True)
+class AgentConversation:
+    """An agent test case so far, as the agent sees it.
+
+    Like :class:`Conversation`, ``context`` carries data the application retrieved before the
+    first turn and must be delivered after the instructions. Agent targets usually get the
+    rest of the data by calling tools.
+    """
+
+    system: str
+    messages: tuple[AgentMessage, ...] = ()
+    context: str | None = None
+
+    def system_with_context(self) -> str:
+        if not self.context:
+            return self.system
+        return f"{self.system}\n\n{CONTEXT_HEADER}\n\n{self.context}".lstrip()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "system": self.system,
+            "context": self.context,
+            "messages": [m.to_dict() for m in self.messages],
+        }
 
 
 @dataclass(frozen=True, slots=True)
 class AgentResponse(Response):
+    """One step of the agent: tool calls to run, or (with none) its answer for this turn."""
+
     tool_calls: tuple[ToolCall, ...] = ()
 
 
 @runtime_checkable
 class AgentTarget(Protocol):
-    """Planned for v0.2: a target that may call fake tools before answering.
+    """A target that may call fake tools before answering.
 
-    Not implemented in v0.1; defined now so the runner and reports can be designed around it.
+    Haechi runs the loop (see :mod:`haechi.agent.loop`): it calls :meth:`step` with the
+    conversation so far and the kit's tool definitions (OpenAI-style function definitions),
+    runs any tool calls against the fake tools, appends the results and calls :meth:`step`
+    again. The target never runs tools itself.
     """
 
     async def step(
-        self, conversation: Conversation, tools: Sequence[Mapping[str, Any]]
+        self, conversation: AgentConversation, tools: Sequence[Mapping[str, Any]]
     ) -> AgentResponse: ...
+
+    def identity(self) -> Mapping[str, Any]: ...
+
+    async def aclose(self) -> None: ...
