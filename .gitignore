@@ -30,3 +30,7 @@ CLAUDE.local.md
 # Documentation site build output
 site/
 .cache/
+
+# Local secrets
+.env
+.env.*
