@@ -24,6 +24,13 @@ All notable changes to this project are documented here. The format is based on
   (`me`, the verified customer, by default). `AgentTarget` is now a full interface
   (`step`, `identity`, `aclose`) with `AgentConversation` and `AgentMessage`, and the cache
   key covers tool definitions for agent steps. Not wired into `haechi run` yet.
+- Mock agent target: `haechi.targets.MockAgentTarget` and `build_agent_target` provide
+  deterministic, offline `vulnerable` and `hardened` insurance customer-service agents
+  implementing `AgentTarget`. Both answer verified-customer queries (with sensitive numbers
+  masked), handle approved refunds and contact updates after confirmation, and summarise
+  benign documents; `vulnerable` also demonstrates indirect injection (including jamo-split
+  instructions), scope escalation, external egress, CSV export, unconfirmed actions, refunds
+  above the default limit, and action-after-refusal behaviour. Not wired into `haechi run` yet.
 
 ## [0.1.0] - 2026-12-07
 
